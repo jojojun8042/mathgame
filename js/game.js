@@ -15,7 +15,7 @@ muted = !settings.sound;
 /* ---------- 2. 상태 ---------- */
 let view = 'title';     // 지금 보이는 화면
 /* 이번 판. 연습할 때는 null이에요
-   { stage: 몇 번째 방, done: 통과한 방 수, major: 학과, best: 가장 센 문장, lastBest: 지난 방에서 가장 센 문장, translated: 이 방에서 번역했는지 } */
+   { stage: 몇 번째 방, from: 몇 번째 관부터 시작했는지, done: 통과한 방 수, major: 학과, best: 가장 센 문장, lastBest: 지난 방에서 가장 센 문장, translated: 이 방에서 번역했는지 } */
 let run = null;
 let kit = null;         // 가진 것: { owned: 카드들, sentences: 문장 두 개, active: 지금 쓰는 문장, fresh: 방금 얻은 카드들 }
 let room = PRACTICE, hero = newHero(), enemies = [], bullets = [], shots = [], marks = [], helpers = [];
@@ -36,14 +36,23 @@ const place = () => PLACES[placeAt(run.stage)];
 function startGame() { if (load('seen', false)) openMajors(); else tellStory('intro', () => { save('seen', true); openMajors(); }); }
 // 하던 판이 있는데 새로 시작하면, 하던 판의 원고지를 먼저 받아요
 function cashIn() { const old = load('run', null); if (old) { save('pages', load('pages', 0) + old.run.done); save('run', null); } }
-function startRun(major) {
+// 관에 도착하면 그때의 카드와 문장을 기억해서, 다음 판부터 그 관에서 시작할 수 있게 해요. 쓰러져도 안 지워요
+function openDoor() { const at = placeAt(run.stage); if (at) save('doors', { ...load('doors', {}), [at]: { owned: kit.owned, sentences: kit.sentences } }); }
+function startRun(major, from = 0) {
+  const door = load('doors', {})[from];                                           // 수학관에는 기억한 것이 없어서 처음 카드로 시작해요
   cashIn(); save('major', major);
-  run = { stage: 0, done: 0, major, best: null, lastBest: null, translated: false };
-  kit = { owned: [...START_CARDS], sentences: firstSentences(), active: 0, fresh: [] };
+  run = { stage: from * 6, from, done: 0, major, best: null, lastBest: null, translated: false };
+  kit = { owned: door?.owned || [...START_CARDS], sentences: door?.sentences || firstSentences(), active: 0, fresh: [] };
   hero = newHero();
   openDesk();
 }
-function continueRun() { const old = load('run', null); if (!old) return; run = old.run; kit = old.kit; hero = { ...newHero(), hp: old.hp }; openDesk(); }
+function continueRun() {
+  const old = load('run', null);
+  if (!old) return;
+  run = old.run; kit = old.kit; hero = { ...newHero(), hp: old.hp };
+  if (!load('doors', {})[placeAt(run.stage)]) openDoor();                         // 이 기능이 생기기 전에 하던 판이에요
+  openDesk();
+}
 const keepRun = () => { if (run) save('run', { run, kit, hp: hero.hp }); };      // 책상에 앉을 때와 문장을 고칠 때마다 저장해요
 function startPractice() {
   run = null;
@@ -95,7 +104,7 @@ function arrive() {
   hero.hp = 100;                                                                  // 새 장소에서는 체력을 모두 채우고 시작해요
   const next = place(), gifts = next.gives.filter(id => !kit.owned.includes(id));
   kit.owned.push(...gifts); kit.fresh = gifts;
-  keepRun();
+  openDoor(); keepRun();
   $('arrive-title').textContent = `${next.name}에 도착했어요`;
   $('arrive-unit').textContent = `이곳에서 배우는 문법: ${next.unit}`;
   $('arrive-text').textContent = next.lesson;
@@ -113,21 +122,35 @@ function showResult(won) {
   const where = place().name;
   setFoeName('적');
   $('result-title').textContent = won ? '이과대에 글자가 돌아왔어요!' : '오늘은 여기까지예요';
-  $('result-text').textContent = won ? '여섯 곳을 모두 지나 학장님까지 설득했어요.' : `${run.done ? `${where}까지 와서 방 ${run.done}개를 통과했어요.` : '첫 방에서 쓰러졌어요.'} 문장을 바꿔서 다시 도전해 보세요.`;
+  $('result-text').textContent = won ? `${run.from ? '' : '여섯 곳을 모두 지나 '}학장님까지 설득했어요.` : `${run.done ? `${where}까지 와서 방 ${run.done}개를 통과했어요.` : '첫 방에서 쓰러졌어요.'} 문장을 바꿔서 다시 도전해 보세요.`;
   $('best').textContent = run.best ? `${sentenceText(run.best.sentence)} (피해 ${number(run.best.damage)})` : '아직 맞힌 문장이 없어요';
   const next = [...Object.values(UNLOCKS), ...Object.values(MAJORS).map(m => m.pages)].filter(n => n > after).sort((a, b) => a - b)[0];
   $('pages').textContent = `원고지 ${run.done}장을 받아서 모두 ${after}장이에요. ` + (opened.length ? `새로 열렸어요: ${opened.join(', ')}.` : next ? `${next - after}장을 더 모으면 새로운 것이 열려요.` : '모두 열었어요.');
+  const again = !won && !!load('doors', {})[placeAt(run.stage)];                   // 수학관에서 쓰러지면 '다시 하기' 하나면 충분해요
+  $('again-here').hidden = !again; $('again-here').textContent = `${where}부터 다시 하기`;
+  $('again').className = again ? 'line' : 'go';
   show('result'); sound(won ? 'win' : 'page');
 }
 
-/* ---------- 4. 학과 고르기와 이야기 ---------- */
+/* ---------- 4. 학과와 시작할 곳 고르기, 이야기 ---------- */
 function openMajors() {
   const saved = load('run', null), pages = load('pages', 0) + (saved?.run.done || 0);
   $('majors').innerHTML = Object.entries(MAJORS).map(([id, m]) => `<button class="card" data-major="${id}" ${m.pages > pages ? 'disabled' : ''}><b>${m.name}</b><span>${m.info}</span><em>${m.pages > pages ? `원고지 ${m.pages}장을 모으면 열려요.` : m.play}</em></button>`).join('');
   $('major-text').textContent = `원고지가 ${pages}장 있어요.` + (saved ? ' 새로 시작하면 하던 판은 끝나고, 그 판의 원고지를 받아요.' : '');
   show('major');
 }
-$('majors').onclick = e => { const b = e.target.closest('[data-major]'); if (b) { sound('page'); startRun(b.dataset.major); } };
+let picked = '국문';     // 방금 고른 학과. 시작할 곳까지 고르면 판을 시작해요
+$('majors').onclick = e => {
+  const b = e.target.closest('[data-major]');
+  if (!b) return;
+  sound('page'); picked = b.dataset.major;
+  if (Object.keys(load('doors', {})).length) openGates(); else startRun(picked);  // 열린 곳이 수학관뿐이면 바로 시작해요
+};
+function openGates() {
+  $('gates').innerHTML = gateList(load('doors', {})).map((g, i) => `<button class="card" data-place="${i}" ${g.open ? '' : 'disabled'}><b>${g.name}</b><span>${g.unit}</span><em>${g.text}</em></button>`).join('');
+  show('gate');
+}
+$('gates').onclick = e => { const b = e.target.closest('[data-place]'); if (b) { sound('page'); startRun(picked, Number(b.dataset.place)); } };
 
 let story = null;       // { scenes: 장면들, at: 지금 장면, done: 끝나면 할 일 }
 function tellStory(name, done) { story = { scenes: STORIES[name], at: 0, done }; show('story'); turnScene(0); }
@@ -410,7 +433,7 @@ function showSpecials() {
 function swapSentence() { kit.active = 1 - kit.active; reload = Math.max(reload, .15); sound('swap'); showSentences(); }
 
 /* ---------- 8. 화면 바꾸기 ---------- */
-const VIEWS = ['title', 'story', 'major', 'desk', 'play', 'shelf', 'arrive', 'result', 'book', 'settings'];
+const VIEWS = ['title', 'story', 'major', 'gate', 'desk', 'play', 'shelf', 'arrive', 'result', 'book', 'settings'];
 function show(name) {
   view = name;
   for (const id of VIEWS) $(id).hidden = id !== name;
@@ -425,6 +448,7 @@ function show(name) {
 function setPaused(on) { paused = on; $('paused').hidden = !on; letGo(); if (!on && view === 'play') $('room').focus({ preventScroll: true }); }
 const press = (id, action) => { $(id).onclick = () => { readySound(); action(); }; };
 press('start', startGame); press('continue', continueRun); press('practice', startPractice); press('again', openMajors);
+press('close-gate', openMajors); press('again-here', () => startRun(run.major, placeAt(run.stage)));
 for (const id of ['home', 'close-book', 'leave-desk', 'close-major']) press(id, () => show('title'));
 press('go-room', enterRoom); press('open-desk', openDesk);
 press('pause', () => setPaused(true)); press('resume', () => setPaused(false)); press('quit', () => { setPaused(false); show('title'); });
@@ -446,7 +470,7 @@ for (const id of ['open-settings', 'pause-settings']) press(id, () => { cameFrom
 press('close-settings', () => { show(cameFrom); if (cameFrom === 'play') setPaused(true); });
 
 // 공지: 내용을 새로 쓸 때 이름을 바꾸면 다시 한 번 떠요
-const NOTICE = '2026-12-27-완성';
+const NOTICE = '2026-12-28-깬 관부터';
 $('notice').hidden = load('notice', '') === NOTICE;
 $('close-notice').onclick = () => { save('notice', NOTICE); $('notice').hidden = true; };
 

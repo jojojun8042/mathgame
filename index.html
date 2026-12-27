@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fdfdfb'/%3E%3Cpath d='M12 50 40 18l10 9-28 28-14 4z' fill='%231d4ed8' stroke='%2317171b' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -35,11 +35,11 @@
     <button id="open-settings">설정</button>
   </div>
   <aside id="notice" class="note" aria-label="업데이트 공지" hidden>
-    <h2>이과대가 모두 열렸어요</h2>
+    <h2>깬 관부터 시작해요</h2>
     <ul>
-      <li>물리관부터 학장실까지 다섯 곳이 늘었어요</li>
-      <li>학과를 골라서 시작해요</li>
-      <li>하던 판을 이어서 할 수 있어요</li>
+      <li>보스를 이기면 다음 관이 열려요</li>
+      <li>새로 시작할 때 열린 관을 골라요</li>
+      <li>쓰러져도 그 관부터 다시 할 수 있어요</li>
     </ul>
     <button id="close-notice">닫기</button>
   </aside>
@@ -56,6 +56,12 @@
   <div class="top"><h2>학과를 골라 주세요</h2><button id="close-major">처음으로</button></div>
   <p id="major-text"></p>
   <div id="majors" class="picks"></div>
+</section>
+
+<section id="gate" class="page" hidden aria-label="시작할 곳 고르기">
+  <div class="top"><h2>시작할 곳을 골라 주세요</h2><button id="close-gate">돌아가기</button></div>
+  <p>보스를 이기면 다음 곳이 열려요. 그곳에 도착했을 때의 카드와 문장으로 시작해요.</p>
+  <div id="gates" class="picks"></div>
 </section>
 
 <section id="desk" hidden aria-label="책상">
@@ -116,7 +122,7 @@
   <p id="result-text"></p>
   <div class="strip"><p>이번 판에서 가장 센 문장</p><p id="best"></p></div>
   <p id="pages"></p>
-  <div class="menu"><button id="again" class="go">다시 하기</button><button id="home" class="line">처음으로</button></div>
+  <div class="menu"><button id="again-here" class="go" hidden></button><button id="again" class="go">다시 하기</button><button id="home" class="line">처음으로</button></div>
 </section>
 
 <section id="book" class="page" hidden aria-label="문장집">
@@ -143,14 +149,14 @@
 </section>
 
 <!-- 코드를 고쳐서 올릴 때는 v 뒤의 숫자를 모두 하나씩 올려요. 그래야 예전 파일이 섞이지 않아요 -->
-<script src="js/grammar.js?v=2"></script>
-<script src="js/rules.js?v=2"></script>
-<script src="js/boss.js?v=2"></script>
-<script src="js/places.js?v=2"></script>
-<script src="js/draw.js?v=2"></script>
-<script src="js/story.js?v=2"></script>
-<script src="js/sound.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
-<script src="js/touch.js?v=2"></script>
+<script src="js/grammar.js?v=3"></script>
+<script src="js/rules.js?v=3"></script>
+<script src="js/boss.js?v=3"></script>
+<script src="js/places.js?v=3"></script>
+<script src="js/draw.js?v=3"></script>
+<script src="js/story.js?v=3"></script>
+<script src="js/sound.js?v=3"></script>
+<script src="js/game.js?v=3"></script>
+<script src="js/touch.js?v=3"></script>
 </body>
 </html>

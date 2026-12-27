@@ -39,3 +39,9 @@ test('다음 방에 나올 적과 푸는 방법을 알려준다', () => {
 test('쉬면 체력을 30 회복하고, 보스 방 앞에서는 모두 회복한다', () => {
   assert.equal(R.restHp(50, 2), 80); assert.equal(R.restHp(90, 2), 100); assert.equal(R.restHp(10, 5), 100); assert.equal(R.restHp(10, 30), 100);
 });
+test('시작할 곳: 수학관은 언제나 열려 있고, 다른 관은 도착한 적이 있어야 열린다', () => {
+  const none = R.gateList({}); eq(none.map(g => g.open), [true, false, false, false, false, false]);
+  eq(none[0].text, '처음 카드 8장으로 시작해요.'); eq(none[1].text, '수학관을 깨면 열려요.'); eq(none[5].text, '지구과학관을 깨면 열려요.');
+  const some = R.gateList({ 1: { owned: ['별', '적', '피동'], sentences: [] }, 3: { owned: ['별'], sentences: [] } });
+  eq(some.map(g => g.open), [true, true, false, true, false, false]); eq(some[1].text, '카드 3장으로 시작해요.'); eq(some[1].name, '물리관'); eq(some[1].unit, '피동과 사동');
+});

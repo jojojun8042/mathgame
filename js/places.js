@@ -83,6 +83,13 @@ const isBossRoom = stage => stage % 6 === 5 || stage === STAGES.length - 1;
 const restHp = (hp, next) => isBossRoom(next) ? 100 : Math.min(100, hp + 30);
 const placeAt = stage => Math.min(PLACES.length - 1, Math.floor(stage / 6));
 
+/* 시작할 곳 여섯 군데의 이름표. doors는 도착한 적이 있는 관을 기억한 것이에요
+   { 1: { owned: 물리관에 도착했을 때의 카드들, sentences: 그때의 문장 두 개 }, … } */
+const gateList = doors => PLACES.map((p, i) => ({
+  name: p.name, unit: p.unit, open: i === 0 || !!doors[i],
+  text: i === 0 ? `처음 카드 ${START_CARDS.length}장으로 시작해요.` : doors[i] ? `카드 ${doors[i].owned.length}장으로 시작해요.` : `${PLACES[i - 1].name}을 깨면 열려요.`,
+}));
+
 // 이 방에 나올 적: [[종류, 몇 명], …]
 function foesIn(stage) {
   const list = STAGES[stage].waves.flat().map(w => w[0]);
