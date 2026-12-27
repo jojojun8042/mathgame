@@ -20,6 +20,3 @@ test('원고지를 모으면 잠긴 카드가 열린다', () => {
   for (let i = 0; i < 300; i++) assert.ok(!R.offerCards(R.START_CARDS, 4, 0, Math.random).includes(first[0]));
 });
 test('카드가 다 떨어져도 책장이 고장 나지 않는다', () => eq(R.offerCards(R.openCards(999), 4, 999, Math.random), []));
-test('스틱과 돌린 화면', () => {
-  eq(R.stickAngle(40, 0, 1), 0); eq(R.stickAngle(5, -6, 1.23), 1.23); eq(R.turnBack(10, 3, false), [10, 3]); eq(R.turnBack(10, 0, true).map(n => n + 0), [0, -10]);
-});

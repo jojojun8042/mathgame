@@ -411,8 +411,44 @@ function swapCard(s, id) {
   return next && !checkSentence(next).length ? next : null;
 }
 
-/* ---------- 10. 휴대폰 스틱 ---------- */
-// 가운데에서 끈 방향이 조준 각도예요. 조금만 움직였으면 원래 각도를 지켜요
-const stickAngle = (dx, dy, last) => Math.hypot(dx, dy) < 12 ? last : Math.atan2(dy, dx);
-// 화면을 90도 돌려서 보여줄 때는 손가락이 움직인 방향도 같이 돌려요
-const turnBack = (dx, dy, turned) => turned ? [dy, -dx] : [dx, dy];
+/* ---------- 10. 휴대폰 조작 계산 ---------- */
+// 화면을 90도 돌려서 보여줄 때는 손가락 자리도 같이 돌려요. wide는 돌리기 전 화면의 너비예요
+const playPoint = (x, y, turned, wide) => turned ? [y, wide - x] : [x, y];
+
+// 왼쪽 스틱을 (dx, dy)만큼 밀었을 때 무엇을 하는지. flick이 꺼져 있으면 걷기만 해요
+const stickMoves = (dx, dy, flick) => ({ left: dx < -12, right: dx > 12, jump: flick && dy < -30, roll: flick && dy > 30 });
+
+// 조준 도움. angle이 null이면(끌지 않고 눌렀으면) 가장 가까운 적을, 아니면 그쪽에 가까운 적을 겨눠요
+function helpAim(angle, from, enemies, room) {
+  const targets = enemies.filter(e => canHit(e) && !(e.ally > 0) && !(e.wait > 0)).map(e => {
+    const dx = e.x - from.x, dy = e.y - e.h / 2 - from.y, far = Math.hypot(dx, dy);
+    let clear = true;
+    for (let d = 40; d < far - e.half; d += 16) if (wallAt(from.x + dx * d / far, from.y + dy * d / far, room)) { clear = false; break; }
+    const a = Math.atan2(dy, dx), turn = angle === null ? 0 : Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle)));
+    return { angle: a, far, clear, turn };
+  });
+  if (angle === null) return targets.sort((a, b) => b.clear - a.clear || a.far - b.far)[0] || null;
+  return targets.filter(t => t.turn < .35).sort((a, b) => a.turn - b.turn)[0] || { angle, far: null };
+}
+
+// 버튼마다 가운데 자리(x, y)와 크기(w, h)를 정해요. 게임 화면 양옆의 검은 자리에 아래부터 쌓고, 위가 모자라면 안쪽으로 옮겨요
+// custom은 설정에서 직접 옮긴 자리예요. 화면 크기에 대한 비율(0~1)로 기억해요
+const sideWidth = w => Math.max(96, Math.min(132, w * .14));
+function buttonSpots(w, h, size, custom) {
+  const gap = 8, big = Math.min((sideWidth(w) - 12) * size, h * .4), tall = 48 * size, spots = {};
+  const stack = right => {
+    const edge = from => right ? w - 6 - from : 6 + from;                       // 바깥쪽에서 from만큼 들어온 자리
+    let up = h - gap - big - gap, inner = h - gap;
+    spots[right ? 'stick' : 'walk'] = { x: edge(big / 2), y: h - gap - big / 2, w: big, h: big };
+    return (names, high) => {
+      const wide = (big - 6 * (names.length - 1)) / names.length, fits = up - high >= 60;
+      names.forEach((name, i) => { spots[name] = { x: edge((fits ? 0 : big + gap) + i * (wide + 6) + wide / 2), y: (fits ? up : inner) - high / 2, w: wide, h: high }; });
+      if (fits) up -= high + gap; else inner -= high + gap;
+    };
+  };
+  const right = stack(true), left = stack(false);
+  right(['jump'], tall); right(['roll'], tall); left(['swap'], tall); left(['skill', 'call'], 44 * size);
+  for (const [name, at] of Object.entries(custom)) if (spots[name]) Object.assign(spots[name], { x: at.x * w, y: at.y * h });
+  for (const b of Object.values(spots)) { b.x = Math.max(b.w / 2, Math.min(w - b.w / 2, b.x)); b.y = Math.max(b.h / 2, Math.min(h - b.h / 2, b.y)); }
+  return spots;
+}

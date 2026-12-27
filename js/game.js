@@ -8,7 +8,9 @@ const save = (key, value) => { try { localStorage.setItem('munkwa-' + key, JSON.
 const $ = id => document.getElementById(id);
 const number = n => String(Math.round(n * 10) / 10);
 const touch = matchMedia('(pointer: coarse)').matches;   // 손가락으로 쓰는 기기인지
-muted = load('muted', false);
+// 설정: 소리, 조준 도움, 스틱으로 점프, 버튼 크기, 옮긴 버튼 자리
+const settings = { sound: !load('muted', false), assist: true, flick: true, size: 1, spots: {}, ...load('settings', {}) };
+muted = !settings.sound;
 
 /* ---------- 2. 상태 ---------- */
 let view = 'title';     // 지금 보이는 화면
@@ -16,7 +18,7 @@ let run = null;         // 이번 판: { index: 몇 번째 방, done: 통과한 
 let kit = null;         // 가진 것: { owned: 카드들, sentences: 문장 두 개, active: 지금 쓰는 문장, fresh: 방금 얻은 카드 }
 let room = PRACTICE, hero = newHero(), enemies = [], bullets = [], shots = [], marks = [];
 let wave = 0, reload = 0, ending = null, paused = false, jolt = 0;
-const keys = {}, mouse = { x: 900, y: 500, down: false }, stick = { angle: -.15, far: 420 };
+const keys = {}, mouse = { x: 900, y: 500, down: false }, stick = { angle: -.15, far: 420, pulled: false };
 const PEN = 40;         // 발끝에서 펜까지의 높이
 
 const firstSentences = () => [
@@ -163,8 +165,18 @@ function drawTry(dt, time) {
 
 /* ---------- 5. 플레이: dt초만큼 진행해요 ---------- */
 const penAt = () => ({ x: hero.x, y: hero.y - PEN });
-const aimAngle = () => touch ? stick.angle : Math.atan2(mouse.y - penAt().y, mouse.x - penAt().x);
-const aimSpot = () => { const a = aimAngle(); return touch ? { angle: a, x: hero.x + Math.cos(a) * stick.far, y: penAt().y + Math.sin(a) * stick.far } : { angle: a, x: mouse.x, y: mouse.y }; };
+// 지금 겨눈 각도와 자리. 휴대폰에서는 스틱이 정하고, 조준 도움이 켜져 있으면 가까운 적에게 맞춰 줘요
+function aimSpot() {
+  const from = penAt();
+  if (!touch) return { angle: Math.atan2(mouse.y - from.y, mouse.x - from.x), x: mouse.x, y: mouse.y };
+  let { angle, far } = stick;
+  if (settings.assist && mouse.down) {
+    const help = helpAim(stick.pulled ? angle : null, from, enemies, room);
+    if (help) { angle = help.angle; far = help.far || far; if (!stick.pulled) stick.angle = angle; }
+  }
+  return { angle, x: from.x + Math.cos(angle) * far, y: from.y + Math.sin(angle) * far };
+}
+const aimAngle = () => aimSpot().angle;
 const loadVolley = rnd => { const a = aimSpot(), p = penAt(); return newVolley(nowSentence(), p.x + Math.cos(a.angle) * 30, p.y + Math.sin(a.angle) * 30, a, rnd); };
 
 function update(dt) {
@@ -252,7 +264,7 @@ function swapSentence() { kit.active = 1 - kit.active; reload = Math.max(reload,
 /* ---------- 7. 화면 바꾸기 ---------- */
 function show(name) {
   view = name;
-  for (const id of ['title', 'desk', 'play', 'shelf', 'result', 'book']) $(id).hidden = id !== name;
+  for (const id of ['title', 'desk', 'play', 'shelf', 'result', 'book', 'settings']) $(id).hidden = id !== name;
   letGo(); layout(); scrollTo(0, 0);
   if (name === 'desk') { showDesk(); tryAgain(); }
   if (name === 'play') {
@@ -266,12 +278,22 @@ press('start', startRun); press('practice', startPractice); press('again', start
 for (const id of ['home', 'close-book', 'leave-desk']) press(id, () => show('title'));
 press('go-room', enterRoom); press('open-desk', openDesk);
 press('pause', () => setPaused(true)); press('resume', () => setPaused(false)); press('quit', () => { setPaused(false); show('title'); });
-const showMute = () => { for (const b of document.querySelectorAll('.mute')) b.textContent = muted ? '소리 켜기' : '소리 끄기'; };
-for (const b of document.querySelectorAll('.mute')) b.onclick = () => { muted = !muted; save('muted', muted); readySound(); showMute(); sound('swap'); };
-showMute();
+
+// 설정: 첫 화면과 잠시 멈춤에서 열 수 있어요. 닫으면 열었던 곳으로 돌아가요
+let cameFrom = 'title';
+function changeSetting(name, value) { settings[name] = value; save('settings', settings); showSettings(); }
+function showSettings() {
+  muted = !settings.sound;
+  for (const b of document.querySelectorAll('[data-set]')) { const on = settings[b.dataset.set]; b.textContent = on ? '켜짐' : '꺼짐'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${b.parentElement.querySelector('h3').textContent} ${on ? '켜짐' : '꺼짐'}`); }
+  $('size').value = settings.size;
+}
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { readySound(); changeSetting(b.dataset.set, !settings[b.dataset.set]); sound('swap'); };
+$('size').oninput = () => changeSetting('size', Number($('size').value));
+for (const id of ['open-settings', 'pause-settings']) press(id, () => { cameFrom = view; showSettings(); show('settings'); });
+press('close-settings', () => { show(cameFrom); if (cameFrom === 'play') setPaused(true); });
 
 // 공지: 내용을 새로 쓸 때 이름을 바꾸면 다시 한 번 떠요
-const NOTICE = '2026-12-27-본편';
+const NOTICE = '2026-12-27-조작';
 $('notice').hidden = load('notice', '') === NOTICE;
 $('close-notice').onclick = () => { save('notice', NOTICE); $('notice').hidden = true; };
 
@@ -304,7 +326,7 @@ addEventListener('keydown', e => {
   e.preventDefault(); keys[KEYS[e.code]] = true;
 });
 addEventListener('keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = false; });
-addEventListener('blur', letGo);
+
 document.addEventListener('visibilitychange', () => { if (document.hidden && view === 'play' && run) setPaused(true); });
 const point = e => { const r = $('room').getBoundingClientRect(); mouse.x = (e.clientX - r.left) / r.width * room.w; mouse.y = (e.clientY - r.top) / r.height * room.h; };
 if (!touch) {
@@ -312,58 +334,9 @@ if (!touch) {
   addEventListener('pointermove', e => { if (view === 'play') point(e); });
   addEventListener('pointerup', () => { mouse.down = false; });
 }
-addEventListener('resize', () => { layout(); if (view === 'play') buildLayers(); });
 
-/* ---------- 9. 휴대폰: 화면 버튼과 조준 스틱 ---------- */
-let turned = false;                                 // 회전이 잠겨서 화면을 직접 돌렸는지
-function layout() {
-  const portrait = innerHeight > innerWidth, turnNow = turned && portrait;
-  document.body.classList.toggle('touch', touch);
-  document.body.classList.toggle('turned', turnNow);
-  document.body.classList.toggle('phone', touch && (turnNow ? innerWidth : innerHeight) < 500);
-  $('rotate').hidden = !(touch && view === 'play' && portrait && !turned);
-}
-// 누르고 있던 것을 모두 놓아요
-function letGo() {
-  for (const key in keys) keys[key] = false;
-  mouse.down = false;
-  for (const el of document.querySelectorAll('#controls .on')) el.classList.remove('on');
-  $('stick').firstElementChild.style.transform = '';
-}
-// 손가락마다 따로 움직임을 받아서, 여러 버튼을 한꺼번에 누를 수 있어요
-function hold(el, press, release) {
-  let finger = null;
-  const move = e => {
-    if (e.pointerId !== finger) return;
-    const r = el.getBoundingClientRect();
-    press(...turnBack(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, document.body.classList.contains('turned')));
-  };
-  el.addEventListener('pointerdown', e => { if (finger !== null) return; readySound(); finger = e.pointerId; el.setPointerCapture(finger); move(e); });
-  el.addEventListener('pointermove', move);
-  const end = e => { if (e.pointerId === finger) { finger = null; release(); } };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-}
-const [leftHalf, rightHalf] = $('walk').children;
-const walk = (left, right) => { keys.left = left; keys.right = right; leftHalf.classList.toggle('on', left); rightHalf.classList.toggle('on', right); };
-hold($('walk'), dx => walk(dx < 0, dx >= 0), () => walk(false, false));
-for (const name of ['jump', 'roll']) {
-  const push = on => { keys[name] = on; $(name).classList.toggle('on', on); };
-  hold($(name), () => push(true), () => push(false));
-}
-hold($('stick'), (dx, dy) => {
-  const pull = Math.hypot(dx, dy), far = Math.min(1, 30 / (pull || 1));
-  stick.angle = stickAngle(dx, dy, stick.angle); stick.far = 120 + Math.min(1, pull / 60) * 460; mouse.down = true;   // 멀리 끌수록 먼 곳을 겨눠요
-  $('stick').classList.add('on'); $('stick').firstElementChild.style.transform = `translate(${dx * far}px, ${dy * far}px)`;
-}, () => { mouse.down = false; $('stick').classList.remove('on'); $('stick').firstElementChild.style.transform = ''; });
-let swapped = false;
-hold($('swap'), () => { if (!swapped) { swapped = true; swapSentence(); } }, () => { swapped = false; });
-// 플레이 중에는 확대, 밀기, 길게 눌러 선택하기를 막아요
-$('play').addEventListener('touchstart', e => { if (!e.target.closest('#open-desk, #pause, #paused')) e.preventDefault(); }, { passive: false });
-$('play').addEventListener('contextmenu', e => { if (touch) e.preventDefault(); });
-$('turn').onclick = () => { turned = true; layout(); buildLayers(); };
-layout();
 
-/* ---------- 10. 1초에 60번 정도 다시 그리기 ---------- */
+/* ---------- 9. 1초에 60번 정도 다시 그리기 ---------- */
 let last = 0;
 function loop(ms) {
   const time = ms / 1000, dt = Math.min(time - last, 1 / 30);
@@ -374,6 +347,6 @@ function loop(ms) {
   if (view === 'desk') drawTry(dt, time);
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+addEventListener('load', () => requestAnimationFrame(loop));
 // 손글씨 글꼴이 도착하면 배경의 글자도 다시 그려요
 document.fonts.load(`700 40px Gaegu`, CARDS.map(c => c.id).join('') + '이과대수학관기하미적분걷기점프구르마우스로발사바꾸콕펑툭팅전과아야통과승리교수내가쓴가장센문장의침공피해이가을를').then(() => { if (view === 'play') buildLayers(); }).catch(() => {});

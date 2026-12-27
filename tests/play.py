@@ -11,7 +11,7 @@ with sync_playwright() as p:
     J=pg.evaluate; shot=lambda n:pg.screenshot(path=f'{OUT}/pc-{n}.png'); card=lambda c:pg.click(f'#cards [data-card="{c}"]'); slot=lambda s,part='main':pg.click(f'#slots [data-part="{part}"][data-slot="{s}"]')
     msg=lambda:pg.inner_text('#message'); go=lambda:(pg.goto(URL,wait_until='domcontentloaded'),pg.wait_for_timeout(200))
     go(); check('공지가 처음에 보인다',pg.is_visible('#notice')); shot('title')
-    pg.click('#close-notice'); go(); check('닫은 공지는 다시 안 보인다',not pg.is_visible('#notice')); check('검색에 안 걸리게 막았다',J("document.querySelector('meta[name=robots]').content")=='noindex, nofollow')
+    pg.click('#close-notice'); go(); check('닫은 공지는 다시 안 보인다',not pg.is_visible('#notice')); check('카톡 미리보기 정보가 있다',J("document.querySelector('meta[property=\"og:image\"]').content").startswith('https://mathgame.texaschess.kr/preview.png') and pathlib.Path(__file__).resolve().parent.parent.joinpath('preview.png').exists()); pg.click('#open-settings'); check('컴퓨터 설정에는 조작 안내가 나온다',pg.is_visible('.keys') and not pg.is_visible('#size')); shot('settings'); pg.click('[data-set="sound"]'); check('소리를 끈다',J('muted')==True); pg.click('[data-set="sound"]'); pg.click('#close-settings'); check('설정을 닫으면 첫 화면',J('view')=='title'); check('검색에 안 걸리게 막았다',J("document.querySelector('meta[name=robots]').content")=='noindex, nofollow')
     # 책상
     pg.click('#start'); check('목적어가 없으면 이유를 말한다',msg()=="'찌르다'에는 목적어가 필요해요." and pg.is_disabled('#go-room')); check('시작 카드로 채울 수 있는 칸만 보인다',J("[...document.querySelectorAll('#slots [data-slot]')].map(b=>b.dataset.slot).join()")=='주어,부사어,목적어,서술어,어미')
     pg.keyboard.press('e'); check('본편 책상은 E로 못 나간다',J('view')=='desk')
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     check('모든 문장이 오류 없이 날아간다',bad==[],str(bad)); check('오류 없음',not errs,str(errs[:3])); go()
     for w,h in [(360,740),(700,860),(1024,600)]:
         pg.set_viewport_size({'width':w,'height':h}); over=[]
-        for v in ['title','desk','shelf','result','book','play']:
+        for v in ['title','desk','shelf','result','book','settings','play']:
             J(f"""()=>{{ if(!kit) startPractice(); if('{v}'==='shelf') $('offers').innerHTML=CARDS.slice(0,3).map(c=>`<button class="card"><span>${{c.kind}}</span><b>${{c.id}}</b><span>${{c.info}}</span></button>`).join(''); show('{v}'); }}"""); pg.wait_for_timeout(60)
             if J('document.documentElement.scrollWidth')>w: over.append(v)
         check(f'{w}px에서 옆으로 안 넘친다',over==[],str(over))
