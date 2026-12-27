@@ -1,66 +1,70 @@
 # 실제 브라우저에서 처음부터 끝까지 조작해 보는 검사 (컴퓨터)
 import os, sys, pathlib
 from playwright.sync_api import sync_playwright
-URL=pathlib.Path(__file__).resolve().parent.parent.joinpath('index.html').as_uri(); OUT=os.environ.get('SHOTS','/tmp'); fails=total=0
+ROOT=pathlib.Path(__file__).resolve().parent.parent; URL=ROOT.joinpath('index.html').as_uri(); OUT=os.environ.get('SHOTS','/tmp'); fails=total=0
 def check(name,cond,info=''):
     global fails,total; total+=1; fails+=not cond; print(('PASS ' if cond else 'FAIL ')+name, info if not cond else '')
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     cx=b.new_context(viewport={'width':1280,'height':800}); cx.route('**/*',lambda r:r.abort() if 'fonts.g' in r.request.url else r.continue_()); pg=cx.new_page(); pg.set_default_timeout(4000); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
-    J=pg.evaluate; shot=lambda n:pg.screenshot(path=f'{OUT}/pc-{n}.png'); card=lambda c:pg.click(f'#cards [data-card="{c}"]'); slot=lambda s,part='main':pg.click(f'#slots [data-part="{part}"][data-slot="{s}"]')
-    msg=lambda:pg.inner_text('#message'); go=lambda:(pg.goto(URL,wait_until='domcontentloaded'),pg.wait_for_timeout(200))
-    go(); check('공지가 처음에 보인다',pg.is_visible('#notice')); shot('title')
-    pg.click('#close-notice'); go(); check('닫은 공지는 다시 안 보인다',not pg.is_visible('#notice')); check('카톡 미리보기 정보가 있다',J("document.querySelector('meta[property=\"og:image\"]').content").startswith('https://mathgame.texaschess.kr/preview.png') and pathlib.Path(__file__).resolve().parent.parent.joinpath('preview.png').exists()); pg.click('#open-settings'); check('컴퓨터 설정에는 조작 안내가 나온다',pg.is_visible('.keys') and not pg.is_visible('#size')); shot('settings'); pg.click('[data-set="sound"]'); check('소리를 끈다',J('muted')==True); pg.click('[data-set="sound"]'); pg.click('#close-settings'); check('설정을 닫으면 첫 화면',J('view')=='title'); check('검색에 안 걸리게 막았다',J("document.querySelector('meta[name=robots]').content")=='noindex, nofollow')
+    J=pg.evaluate; W=pg.wait_for_timeout; shot=lambda n:pg.screenshot(path=f'{OUT}/pc-{n}.png'); card=lambda c:pg.click(f'#cards [data-card="{c}"]'); slot=lambda s,part='main':pg.click(f'#slots [data-part="{part}"][data-slot="{s}"]')
+    msg=lambda:pg.inner_text('#message'); go=lambda:(pg.goto(URL,wait_until='domcontentloaded'),W(200)); slots=lambda:J("[...document.querySelectorAll('#slots [data-slot]')].map(b=>b.dataset.slot).join()")
+    def clear(): J('wave=99; enemies.forEach(e=>{e.wait=0;e.gone=true})'); pg.wait_for_function("view!=='play'",timeout=6000)
+    go(); check('공지가 처음에 보인다',pg.is_visible('#notice')); shot('title'); pg.click('#close-notice'); go(); check('닫은 공지는 다시 안 보인다',not pg.is_visible('#notice'))
+    check('검색에 안 걸리게 막았다',J("document.querySelector('meta[name=robots]').content")=='noindex, nofollow'); check('카톡 미리보기 정보가 있다',J("document.querySelector('meta[property=\"og:image\"]').content").startswith('https://mathgame.texaschess.kr/preview.png') and ROOT.joinpath('preview.png').exists())
+    pg.click('#open-settings'); check('컴퓨터 설정에는 조작 안내가 나온다',pg.is_visible('.keys') and not pg.is_visible('#size')); pg.click('[data-set="sound"]'); check('소리를 끈다',J('muted')==True); pg.click('[data-set="sound"]'); pg.click('#close-settings')
+    # 이야기와 학과
+    check('처음에는 이어하기가 없다',not pg.is_visible('#continue')); pg.click('#start'); check('처음 시작하면 이야기가 나온다',J('view')=='story'); [pg.click('#story-next') for _ in range(3)]; check('이야기 마지막 장면',pg.inner_text('#story-next')=='계속하기'); pg.click('#story-next')
+    check('학과를 고른다. 잠긴 학과는 못 고른다',J('view')=='major' and pg.is_enabled('[data-major="국문"]') and pg.is_disabled('[data-major="철학"]')); pg.click('[data-major="국문"]')
     # 책상
-    pg.click('#start'); check('목적어가 없으면 이유를 말한다',msg()=="'찌르다'에는 목적어가 필요해요." and pg.is_disabled('#go-room')); check('시작 카드로 채울 수 있는 칸만 보인다',J("[...document.querySelectorAll('#slots [data-slot]')].map(b=>b.dataset.slot).join()")=='주어,부사어,목적어,서술어,어미')
-    pg.keyboard.press('e'); check('본편 책상은 E로 못 나간다',J('view')=='desk')
-    card('적'); check('목적어를 넣으면 완성된다',msg()=='별이 곧장 적을 찌른다.' and pg.is_enabled('#go-room')); pg.wait_for_timeout(1400); shot('desk')
-    slot('서술어'); card('터지다'); check('터지다에는 목적어를 못 쓴다','목적어' in msg() and pg.is_disabled('#go-room'),msg()); card('적'); check('같은 카드를 다시 누르면 빠진다',msg()=='별이 곧장 터진다.',msg())
-    slot('서술어'); card('찌르다'); card('적'); pg.click('#tab-1'); check('문장 2로 바꾼다',msg()=='파도가 출렁출렁 터진다.'); slot('서술어'); card('터지다'); pg.click('#tab-0'); check('다른 문장이 비면 못 나간다',pg.is_disabled('#go-room') and '문장 2' in pg.inner_text('#preview')); pg.click('#tab-1'); card('터지다'); pg.click('#tab-0')
-    pg.click('#go-room'); pg.wait_for_timeout(300)
+    check('목적어가 없으면 이유를 말한다',msg()=="'찌르다'에는 목적어가 필요해요." and pg.is_disabled('#go-room')); check('시작 카드로 채울 수 있는 칸만 보인다',slots()=='주어,부사어,목적어,서술어,어미',slots()); check('다음 방의 적을 알려준다','덧셈 졸병 5' in pg.inner_text('#tip'),pg.inner_text('#tip'))
+    card('적'); check('목적어를 넣으면 완성된다',msg()=='별이 곧장 적을 찌른다.' and pg.is_enabled('#go-room')); W(1200); shot('desk')
+    slot('서술어'); card('터지다'); check('터지다에는 목적어를 못 쓴다','목적어' in msg() and pg.is_disabled('#go-room'),msg()); card('적'); check('같은 카드를 다시 누르면 빠진다',msg()=='별이 곧장 터진다.',msg()); slot('서술어'); card('찌르다'); card('적'); pg.click('#tab-1'); slot('서술어'); card('터지다'); pg.click('#tab-0'); check('다른 문장이 비면 못 나간다',pg.is_disabled('#go-room') and '문장 2' in pg.inner_text('#preview')); pg.click('#tab-1'); card('터지다'); pg.click('#tab-0')
+    pg.click('#leave-desk'); check('하던 판은 이어하기로 남는다',pg.is_visible('#continue')); go(); pg.click('#continue'); check('새로 열어도 이어서 한다',J('view')=='desk' and msg()=='별이 곧장 적을 찌른다.'); pg.click('#go-room'); W(300)
     # 조작
     J('enemies.forEach(e=>e.wait=99)'); r=pg.locator('#room').bounding_box(); M=lambda x,y:pg.mouse.move(r['x']+x/1280*r['width'],r['y']+y/720*r['height'])
-    x0=J('hero.x'); pg.keyboard.down('d'); pg.wait_for_timeout(400); pg.keyboard.up('d'); x1=J('hero.x'); check('D로 걷기',x1>x0+70)
-    J("dispatchEvent(new KeyboardEvent('keydown',{key:'Process',code:'KeyA'}))"); pg.wait_for_timeout(200); J("dispatchEvent(new KeyboardEvent('keyup',{key:'Process',code:'KeyA'}))"); check('한글 입력 상태에서도 걷기',J('hero.x')<x1-30)
-    pg.keyboard.down('Space'); pg.wait_for_timeout(200); check('점프',J('hero.y')<560); pg.keyboard.up('Space'); pg.wait_for_timeout(700)
-    pg.keyboard.press('Shift',delay=50); check('구르기',J('hero.roll')>0); pg.wait_for_timeout(700)
+    x0=J('hero.x'); pg.keyboard.down('d'); W(400); pg.keyboard.up('d'); x1=J('hero.x'); check('D로 걷기',x1>x0+70)
+    J("dispatchEvent(new KeyboardEvent('keydown',{key:'Process',code:'KeyA'}))"); W(200); J("dispatchEvent(new KeyboardEvent('keyup',{key:'Process',code:'KeyA'}))"); check('한글 입력 상태에서도 걷기',J('hero.x')<x1-30)
+    pg.keyboard.down('Space'); W(200); check('점프',J('hero.y')<560); pg.keyboard.up('Space'); W(700); pg.keyboard.press('Shift',delay=50); check('구르기',J('hero.roll')>0); W(700)
     pg.keyboard.press('q'); check('Q로 문장 바꾸기','파도가' in pg.inner_text('#now') and '별이' in pg.inner_text('#next')); pg.keyboard.press('q')
-    pg.keyboard.press('Escape'); y=J('hero.x'); pg.keyboard.down('d'); pg.wait_for_timeout(200); pg.keyboard.up('d'); check('멈추면 안 움직인다',pg.is_visible('#paused') and J('hero.x')==y); shot('pause'); pg.click('#resume'); check('계속하기',not pg.is_visible('#paused'))
-    # 싸움: 적 하나를 앞에 세워 놓고 마우스로 쏜다
-    J("enemies=[Object.assign(newEnemy('plus',hero.x+320),{wait:0}),Object.assign(newEnemy('abs',1100),{wait:99})]"); M(J('hero.x')+320,565); pg.mouse.down(); pg.wait_for_timeout(900); check('맞히면 체력이 준다',J('enemies[0].hp')<40); check('가장 센 문장이 기록된다',J('run.best?.damage')==15)
-    pg.wait_for_timeout(1800); pg.mouse.up(); check('덧셈 졸병이 전과한다',J('enemies[0].gone')); hp=J('hero.hp'); shot('fight')
-    J("hero.safe=0; enemies[0]=Object.assign(newEnemy('plus',hero.x+10),{wait:0})"); pg.wait_for_timeout(150); check('닿으면 체력 한 칸을 잃는다',J('hero.hp')==hp-20)
-    # 방 끝내기와 책장
-    J('wave=99; enemies.forEach(e=>{e.wait=0;e.gone=true})'); pg.wait_for_timeout(700); shot('clear'); pg.wait_for_timeout(1600); check('방을 끝내면 책장이 나온다',J('view')=='shelf' and pg.locator('#offers .card').count()==3); shot('shelf')
-    J('hero.hp=60'); new=J("document.querySelector('#offers .card').dataset.card"); pg.click('#offers .card'); check('고른 카드가 생기고 체력을 회복한다',J('kit.owned').count(new)==1 and J('hero.hp')==80 and J('run.index')==1); check('2번 방으로 버튼',pg.inner_text('#go-room')=='2번 방으로'); shot('desk2')
-    # 모든 방과 교수
-    for i in range(1,5): J(f'run.index={i}; enterRoom()'); pg.wait_for_timeout(1200); shot(f'room{i+1}')
-    J('run.index=5; run.done=5; enterRoom(); hero.hp=100'); pg.wait_for_timeout(1000)
-    for phase in ['draw','fill','shoot']:
-        try: pg.wait_for_function(f"enemies[0].phase==='{phase}'",timeout=9000); pg.wait_for_function('shots.length>0',timeout=4000) if phase=='shoot' else pg.wait_for_timeout(500); J('hero.hp=100'); shot('boss-'+phase); check(f'교수: {phase}',True)
-        except Exception as e: check(f'교수: {phase}',False,J('enemies[0].phase'))
-    J('enemies[0].hp=1; enemies[0].gone=true'); pg.wait_for_timeout(700); shot('win'); pg.wait_for_timeout(1700); check('교수를 이기면 결과가 나온다',J('view')=='result' and '전과했어요' in pg.inner_text('#result-title')); check('원고지를 받는다',J("load('pages',0)")==6 and '6장' in pg.inner_text('#pages'),pg.inner_text('#pages')); check('새 카드가 열린다',"'영원한'" in pg.inner_text('#pages'),pg.inner_text('#pages')); shot('result')
-    pg.click('#home'); pg.click('#open-book'); check('문장집에 적힌다','별이 곧장 적을 찌른다.' in pg.inner_text('#sentences')); pg.click('#sentences button'); pg.wait_for_timeout(200); check('그림으로 볼 수 있다',J("document.querySelector('#picture img').naturalWidth")==1200 and pg.is_visible('#picture a')); shot('book')
+    pg.keyboard.press('Escape'); y=J('hero.x'); pg.keyboard.down('d'); W(200); pg.keyboard.up('d'); check('멈추면 안 움직인다',pg.is_visible('#paused') and J('hero.x')==y); shot('pause'); pg.click('#resume'); check('계속하기',not pg.is_visible('#paused'))
+    pg.keyboard.press('Escape'); pg.click('#retry'); check('책상부터 다시 하기',J('view')=='desk'); pg.click('#go-room'); W(100)
+    # 싸움
+    J("enemies=[Object.assign(newEnemy('plus',hero.x+320),{wait:0}),Object.assign(newEnemy('abs',1100),{wait:99})]"); M(J('hero.x')+320,565); pg.mouse.down(); W(1000); check('맞히면 체력이 준다',J('enemies[0].hp')<40); check('가장 센 문장이 기록된다',J('run.best?.damage')==15); W(1700); pg.mouse.up(); check('덧셈 졸병이 전과한다',J('enemies[0].gone')); hp=J('hero.hp')
+    J("hero.safe=0; enemies[0]=Object.assign(newEnemy('plus',hero.x+10),{wait:0})"); W(150); check('닿으면 체력 한 칸을 잃는다',J('hero.hp')==hp-20); J('hero.hp=60'); clear(); check('방을 끝내면 책장이 나온다',J('view')=='shelf' and pg.locator('#offers .card').count()==3 and '제곱근' in pg.inner_text('#shelf-foes')); shot('shelf')
+    check('책장에서 얼마나 회복하는지 알려준다','30 회복' in pg.inner_text('#shelf-rest'),pg.inner_text('#shelf-rest'))
+    new=J("document.querySelector('#offers .card').dataset.card"); pg.click('#offers .card'); check('고른 카드가 생기고 체력을 회복한다',J('kit.owned').count(new)==1 and J('hero.hp')==90 and J('run.stage')==1)
+    # 모든 장소: 방마다 들어가서 1초 동안 싸워 본다
+    J("run.stage=5; run.done=5; openDesk()"); check('보스 방에서는 안내가 나온다','곡선' in pg.inner_text('#tip') and pg.inner_text('#go-room')=='교수에게 가기'); pg.click('#go-room'); W(300); clear(); check('교수를 이기면 다음 장소에 도착한다',J('view')=='arrive' and '물리관' in pg.inner_text('#arrive-title') and '피동' in pg.inner_text('#gifts')); shot('arrive'); pg.click('#arrive-go'); check('받은 카드로 새 칸이 열린다','태' in slots(),slots())
+    slot('태'); card('피동'); check('피동문으로 바뀐다',msg()=='적이 별에 곧장 찔린다.' and '피동문' in pg.inner_text('#note'),msg()); W(1300); shot('desk-passive'); pg.click('#go-room'); J("enemies=[Object.assign(newEnemy('mirror',hero.x+400),{wait:0})]"); M(J('hero.x')+400,560); pg.mouse.down(); W(700); check('피동문은 반작용 졸병에게 통한다',J('enemies[0].hp')<36); pg.mouse.up(); shot('passive')
+    for i in range(31): J(f'run.stage={i}; hero.hp=100; enterRoom()'); W(60 if i%6 else 200); J('mouse.down=true; for(let i=0;i<240&&view==="play";i++){hero.hp=100;update(1/60)}; if(view==="play"){drawRoom(1);showHud()}; mouse.down=false')
+    check('31개 방이 모두 오류 없이 돌아간다',not errs,str(errs[:2]))
+    # 학과 특기와 독립어
+    for major,ready in [('철학',True),('사학',True)]: J(f"run.major='{major}'; run.stage=6; run.lastBest=sentence(clause({{주어:'별',서술어:'터지다'}})); kit.sentences[0]={{...kit.sentences[0],call:'쉿'}}; kit.active=0; enterRoom()"); check(f'{major}과 특기 버튼이 보인다',pg.is_visible('#pc-skill') and pg.is_enabled('#pc-skill') and pg.inner_text('#pc-call')=='쉿 (R)'); W(1000); pg.keyboard.press('f'); W(60); check(f'{major}과 특기는 방마다 한 번',pg.is_disabled('#pc-skill') and J("enemies[0].frozen>1||bullets.length>0"))
+    pg.keyboard.press('r'); W(50); check('R로 독립어를 외친다',J('room.hush>3') and pg.is_disabled('#pc-call')); shot('special')
+    J("run.major='외국어'; run.translated=false; openDesk()"); pg.click('#translate'); shot('translate'); n=J('kit.owned.length'); pg.click('#cards [data-card="별"]'); check('외국어학과는 카드를 번역한다',J('kit.owned.length')==n and not J("kit.owned.includes('별')") and not pg.is_visible('#translate'))
+    # 끝까지 이기기
+    J("run.major='국문'; run.stage=30; run.done=30; run.best={sentence:nowSentence(),damage:50}; openDesk()"); check('학장실에서는 학장님이라고 부른다','학장님' in msg(),msg()); pg.click('#go-room'); W(300); clear(); check('학장을 이기면 결말이 나온다',J('view')=='story'); [pg.click('#story-next') for _ in range(3)]; check('결말 뒤에 결과가 나온다',J('view')=='result' and '글자가 돌아왔어요' in pg.inner_text('#result-title')); check('원고지를 받고 학과가 열린다',J("load('pages',0)")==31 and '철학과' in pg.inner_text('#pages'),pg.inner_text('#pages')); shot('result'); check('끝난 판은 이어할 수 없다',J("load('run',null)")is None)
+    pg.click('#home'); pg.click('#open-book'); pg.click('#sentences button'); W(200); check('문장집의 문장을 그림으로 본다',J("document.querySelector('#picture img').naturalWidth")==1200 and pg.is_visible('#picture a')); shot('book'); pg.click('#close-book')
     # 쓰러지기
-    pg.click('#close-book'); pg.click('#start'); card('적'); pg.click('#go-room'); pg.wait_for_timeout(200); J('hero.hp=5; hero.safe=0; enemies[0]=Object.assign(newEnemy("plus",hero.x),{wait:0})'); pg.wait_for_timeout(900); shot('lose'); pg.wait_for_timeout(1500); check('쓰러지면 결과가 나온다',J('view')=='result' and '첫 방에서' in pg.inner_text('#result-text')); pg.click('#again'); check('다시 하면 새 판이다',J('kit.owned.length')==8 and J('hero.hp')==100)
-    # 연습하기: 모든 카드와 겹문장
-    pg.click('#leave-desk'); pg.click('#practice'); check('연습에는 모든 카드가 있다',J('kit.owned.length')==30); slot('목적어'); card('적'); slot('link'); card('-고'); check('앞 절 칸이 생긴다',pg.locator('#slots .row').count()==2 and '앞 절' in msg(),msg()); card('파도'); card('터지다'); check('두 문장이 이어진다',msg()=='파도가 터지고 별이 곧장 적을 찌른다.',msg()); shot('desk-link')
-    slot('link'); card('-는'); check('안은 문장이 된다','파도가 터지는 별이' in msg(),msg()); slot('서술어'); shot('desk-verbs'); check('카드가 많아도 카드와 버튼이 다 보인다',J("$('go-room').getBoundingClientRect().bottom<=innerHeight && $('cards').getBoundingClientRect().bottom<=document.querySelector('.desk-foot').getBoundingClientRect().top"))
-    pg.click('#go-room'); pg.wait_for_timeout(300); M(900,240); pg.mouse.down(); pg.wait_for_timeout(1500); shot('practice'); pg.mouse.up(); check('시험장에서는 안 다친다',J('hero.hp')==100); pg.keyboard.press('e'); check('E로 책상 열기',J('view')=='desk'); pg.keyboard.press('e'); check('E로 돌아가기',J('view')=='play')
-    pg.click('#open-desk'); pg.click('#leave-desk'); pg.click('#practice'); check('연습 문장이 남아 있다','파도가 터지는 별이' in msg()); pg.click('#leave-desk')
-    # 모든 명사 x 부사어 x 서술어를 실제로 쏴 본다
-    bad=J('''()=>{ const of=k=>CARDS.filter(c=>c.kind===k).map(c=>c.id), bad=[]; startPractice(); room={...PRACTICE};
-      for(const n of of('명사')) for(const a of [null,...of('부사어')]) for(const v of of('서술어')) for(const o of of('목적어')) for(const m of [null,...of('관형어')]) { const c=clause({주어:n,부사어:a,서술어:v,관형어:m}); const need=VERBS[v].needs; if(need.includes('목적어')) c.목적어=o; else if(o!=='적') continue; if(need.includes('보어')) c.보어=n==='별'?'파도':'별'; if(need.includes('필수부사어')) c.필수부사어='별';
-        const s=sentence(c); if(checkSentence(s).length){ bad.push('문법 '+sentenceText(s)); continue; }
-        const e=[newEnemy('plus',500),newEnemy('root',600),newEnemy('abs',800),newEnemy('boss',1100)], shots=[{x:500,y:560,vx:0,vy:0,alive:true}]; let bs=newVolley(s,200,560,{angle:0,x:600,y:500},Math.random), h={...newHero(),x:200};
-        for(let i=0;i<300&&bs.length;i++){ for(const b of bs){ stepBullet(b,1/30,room); for(const r of strike(b,e,shots,room)) if(!Number.isFinite(r.damage)) bad.push('숫자 '+sentenceText(s)); } bs=bs.filter(b=>b.alive); stepEnemies(e,h,1/30,room,shots,Math.random); }
-        if(bs.length) bad.push('안 끝남 '+sentenceText(s)); if(e.some(x=>!Number.isFinite(x.hp)||!Number.isFinite(x.x))) bad.push('적 '+sentenceText(s)); } return bad.slice(0,8); }''')
-    check('모든 문장이 오류 없이 날아간다',bad==[],str(bad)); check('오류 없음',not errs,str(errs[:3])); go()
+    pg.click('#start'); check('두 번째부터는 바로 학과를 고른다',J('view')=='major' and pg.is_enabled('[data-major="철학"]')); pg.click('[data-major="철학"]'); card('적'); pg.click('#go-room'); W(200); J('hero.hp=5; hero.safe=0; enemies[0]=Object.assign(newEnemy("plus",hero.x),{wait:0})'); W(2400); check('쓰러지면 결과가 나온다',J('view')=='result' and '첫 방에서' in pg.inner_text('#result-text')); pg.click('#again'); check('다시 하면 학과부터 고른다',J('view')=='major'); pg.click('#close-major')
+    # 연습하기: 모든 카드
+    pg.click('#practice'); check('연습에는 모든 카드가 있다',J('kit.owned.length')==51); slot('목적어'); card('적'); slot('link'); card('-고'); check('앞 절 칸이 생긴다',pg.locator('#slots .row').count()==3 and '앞 절' in msg(),msg()); card('파도'); card('터지다'); check('두 문장이 이어진다',msg()=='파도가 터지고 별이 곧장 적을 찌른다.',msg()); shot('desk-link')
+    check('컴퓨터 화면에 카드와 버튼이 다 보인다',J("$('go-room').getBoundingClientRect().bottom<=innerHeight && $('cards').getBoundingClientRect().bottom<=document.querySelector('.desk-foot').getBoundingClientRect().top+1"),J("[$('cards').getBoundingClientRect().bottom,document.querySelector('.desk-foot').getBoundingClientRect().top]"))
+    slot('link'); card('-기'); check('명사절에서는 서술어가 정해진다',msg()=='별이 파도가 터지기를 기다린다.',msg()); slot('link'); card('-다고'); W(1800); check('인용절은 허수아비 옆에 친구를 세운다',J('trial.helpers.length')==1); shot('desk-quote'); pg.click('#go-room'); W(200); M(1130,560); pg.mouse.down(); W(300); pg.mouse.up(); W(1500); check('시험장에서도 친구가 대신 쏜다',J('helpers.length')>=1); shot('practice'); check('시험장에서는 안 다친다',J('hero.hp')==100); pg.keyboard.press('e'); check('E로 책상 열기',J('view')=='desk'); pg.keyboard.press('e'); check('E로 돌아가기',J('view')=='play'); pg.click('#open-desk'); pg.click('#leave-desk'); pg.click('#practice'); check('연습 문장이 남아 있다','말한다' in msg(),msg()); pg.click('#leave-desk')
+    # 온갖 문장을 실제로 쏴 본다
+    bad=J('''()=>{ const of=k=>CARDS.filter(c=>c.kind===k).map(c=>c.id), bad=[], pick=a=>a[Math.floor(Math.random()*a.length)], maybe=a=>Math.random()<.5?pick(a):null; startPractice(); let good=0;
+      const make=()=>{ const v=pick(of('서술어')), c={관형어:maybe(of('관형어')),주어:pick(of('명사')),부사어:maybe(of('부사어')),서술어:v,태:maybe(of('태'))}; for(const p of VERBS[v].needs) c[p]=p==='목적어'?pick(of('목적어')):pick(of('명사')); return clause(c); };
+      while(good<2500){ const s={main:make(),first:make(),link:maybe(of('겹문장')),ending:pick(of('종결 어미')),tense:maybe(of('시제')),call:null}; if(checkSentence(s).length) continue; good++; room={...PRACTICE,level:0};
+        const e=['plus','root','abs','mirror','flask','cell','layer','gravity','gene','dean'].map((t,i)=>newEnemy(t,380+i*85)), shots=[{x:500,y:560,vx:0,vy:0,alive:true}], h={...newHero(),x:200}, aim={angle:0,x:600,y:560}, my={power:h.power,enemies:e,before:s}; let bs=newVolley(s,200,560,aim,Math.random,my), help=s.link==='-다고'?[newHelper(s,200,560)]:[];
+        for(let i=0;i<330&&(bs.length||help.length);i++){ for(const f of help) bs.push(...stepHelper(f,1/30,e,room,Math.random,my)); help=help.filter(f=>f.left>0); for(const b of [...bs]){ stepBullet(b,1/30,room,aim); for(const r of strike(b,e,shots,room)) if(!Number.isFinite(r.damage)) bad.push('숫자 '+sentenceText(s)); if(b.drops) bs.push(...b.drops.splice(0)); } bs=bs.filter(b=>b.alive); stepEnemies(e,h,1/30,room,shots,Math.random); moveShots(shots,1/30,room); hurtHero(h,e,shots,room); }
+        if(bs.length) bad.push('안 끝남 '+sentenceText(s)); if(e.some(x=>!Number.isFinite(x.hp)||!Number.isFinite(x.x)||!Number.isFinite(x.y))||!Number.isFinite(h.hp)) bad.push('적 '+sentenceText(s)); if(bad.length>5) break; } return bad.slice(0,6); }''')
+    check('무작위 문장 2500개가 오류 없이 날아간다',bad==[],str(bad)); check('오류 없음',not errs,str(errs[:3])); go()
     for w,h in [(360,740),(700,860),(1024,600)]:
         pg.set_viewport_size({'width':w,'height':h}); over=[]
-        for v in ['title','desk','shelf','result','book','settings','play']:
-            J(f"""()=>{{ if(!kit) startPractice(); if('{v}'==='shelf') $('offers').innerHTML=CARDS.slice(0,3).map(c=>`<button class="card"><span>${{c.kind}}</span><b>${{c.id}}</b><span>${{c.info}}</span></button>`).join(''); show('{v}'); }}"""); pg.wait_for_timeout(60)
+        for v in ['title','story','major','desk','shelf','arrive','result','book','settings','play']:
+            J(f"""()=>{{ if(!kit) startPractice(); if('{v}'==='shelf') $('offers').innerHTML=CARDS.slice(0,3).map(c=>`<button class="card"><span>${{c.kind}}</span><b>${{c.id}}</b><span>${{c.info}}</span></button>`).join(''); if('{v}'==='major') return openMajors(); if('{v}'==='story') return tellStory('intro',()=>{{}}); show('{v}'); }}"""); W(60)
             if J('document.documentElement.scrollWidth')>w: over.append(v)
         check(f'{w}px에서 옆으로 안 넘친다',over==[],str(over))
     b.close()

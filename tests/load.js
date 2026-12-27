@@ -1,6 +1,6 @@
-// js/rules.js의 규칙만 꺼내서 테스트해요 (화면은 필요 없어요)
+// 화면이 필요 없는 규칙 파일들만 이어 붙여서 테스트해요
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const file = path.join(__dirname, '../js/rules.js');
-const code = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-const names = ['josa','conjugate','clause','sentence','checkSentence','sentenceText','sentenceWords','swapCard','hurtHero','sentenceStats','endingTimes','CARDS','START_CARDS','UNLOCKS','ROOMS','PRACTICE','newHero','stepHero','newVolley','stepBullet','bulletSpot','newEnemy','stepEnemies','strike','moveShots','curveHeight','underCurve','offerCards','openCards','stickMoves','helpAim','buttonSpots','playPoint'];
-module.exports = vm.runInThisContext(`(()=>{${code}\nreturn {${names.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`)}}})()`);
+const files = ['grammar', 'rules', 'boss', 'places'].map(f => path.join(__dirname, `../js/${f}.js`)).filter(f => fs.existsSync(f));
+const code = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
+const names = [...new Set([...code.matchAll(/^(?:const|let|function) ([\p{L}_$][\p{L}\p{N}_$]*)/gmu)].map(m => m[1]))];
+module.exports = vm.runInThisContext(`(()=>{${code}\nreturn {${names.join(',')}}})()`);

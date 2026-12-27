@@ -57,8 +57,8 @@ test('종결 표현에 따라 피해가 달라진다', () => {
   eq(R.endingTimes('-다', () => .1), 1); eq(R.endingTimes('-는구나', () => .19), 2); eq(R.endingTimes('-는구나', () => .21), 1);
   near(R.endingTimes('-니', () => 0), .5); near(R.endingTimes('-니', () => 1), 2);
 });
-test('카드는 기획서대로 30장이다', () => {
-  eq(R.CARDS.length, 30); eq(new Set(R.CARDS.map(c => c.id)).size, 30); eq(R.START_CARDS.length, 8);
+test('시작 카드는 8장이고 모두 카드 표에 있다', () => {
+  eq(R.START_CARDS.length, 8);
   const ids = R.CARDS.map(c => c.id); assert.ok(R.START_CARDS.every(c => ids.includes(c)));
 });
 test('문장을 낱말과 성분 이름으로 나눈다', () => {

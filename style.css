@@ -1,6 +1,7 @@
 /* Hallmark · checked: 2026-12-27 · genre: playful (inferred)
  * floor: 0 FAIL · structural: 0 printed
  * built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 39b · one control, button.go at 61px · the game's start button is the biggest pencil box on the title screen, pressed with a thumb on phones */
 
 /* ================================================================
    색과 글꼴은 여기에만 적어요. 여기를 바꾸면 게임 전체가 바뀌어요
@@ -37,7 +38,7 @@ button:disabled { color: var(--gray); border-color: var(--gray); cursor: not-all
 
 .go { background: var(--ink); color: var(--paper); font-size: 28px; padding: 8px 32px; }
 .go:disabled { background: transparent; }
-#desk .go:not(:disabled), .page .go, #paused .go { background: var(--blue); color: var(--paper); border-color: var(--paper); }
+#desk .go:not(:disabled), .page .go, #story .go, #paused .go { background: var(--blue); color: var(--paper); border-color: var(--paper); }
 .line { background: transparent; color: var(--paper); border-color: var(--paper); }
 .menu { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
@@ -74,6 +75,20 @@ h1 { font-size: clamp(56px, 13vw, 124px); line-height: .92; font-weight: 700; le
 @media (max-width: 640px) { .slot { font-size: 15px; white-space: normal; } .strip { padding-inline: 8px; } .row { gap: 4px; } }
 #message { font-size: clamp(22px, 3.4vw, 32px); line-height: 1.2; font-weight: 700; margin-top: 8px; }
 #message.bad { color: var(--red); }
+#note { font-size: 18px; line-height: 1.25; color: var(--soft); }
+#note:empty { display: none; }
+#tip, #shelf-foes { font-size: 20px; line-height: 1.25; }
+:is(#tip, #shelf-foes) b::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .4em; background: var(--red); border-radius: var(--rough); }
+.row.extra { padding-top: 8px; border-top: 2px dashed var(--gray); }
+.row.extra .slot button { min-height: 44px; font-size: clamp(16px, 2vw, 22px); }
+/* 문법 칸이 늘어나면 책상을 조금 촘촘하게 보여줘요 */
+.row.extra .slot { max-width: 280px; }
+#desk:has(.extra) { padding-block: 12px; gap: 8px; }
+@media (max-height: 880px) { #desk.many #try { display: none; } #desk.many .card { padding: 4px 8px; } #desk.many .card span { font-size: 16px; } }   /* 카드가 두 줄이면 허수아비 대신 카드를 보여줘요 */
+#desk:has(.extra) .row:not(.extra) .slot button { min-height: 48px; font-size: clamp(17px, 2.4vw, 26px); }
+#desk:has(.extra) #message { font-size: clamp(20px, 2.6vw, 27px); }
+#desk:has(.extra) #try { height: clamp(88px, 13vh, 150px); }
+.slot .fixed { border-color: transparent; color: var(--ink); cursor: default; }
 #try { width: 100%; height: clamp(120px, 17vh, 190px); display: block; border-radius: 16px 225px 18px 255px / 255px 18px 225px 16px; }
 #pick-title { font-size: 20px; margin-bottom: 8px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
@@ -104,10 +119,15 @@ h1 { font-size: clamp(56px, 13vw, 124px); line-height: .92; font-weight: 700; le
 .page { min-height: 100%; padding: clamp(16px, 4vw, 48px) max(16px, calc(50vw - 500px)); display: grid; align-content: center; gap: 12px; }
 .page h2 { font-size: clamp(32px, 5vw, 50px); line-height: 1.05; }
 .page .menu.end { margin-top: 8px; }
-#offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
-#offers .card { min-height: 210px; padding: 20px; align-content: center; gap: 4px; }
-#offers b { font-size: 44px; }
-#offers em { font-style: normal; font-size: 19px; color: var(--blue); font-weight: 700; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.picks .card { min-height: 210px; padding: 20px; align-content: center; gap: 4px; }
+.picks b { font-size: 44px; }
+.picks em { font-style: normal; font-size: 19px; color: var(--blue); font-weight: 700; }
+#majors b { font-size: 32px; }
+.picks .card:disabled { background: transparent; }
+.picks .card:disabled em { color: var(--gray); }
+#gifts .card { background: var(--paper); color: var(--ink); border-radius: 12px 4px 14px 5px / 5px 13px 4px 12px; }
+#arrive .strip p { font-size: 24px; line-height: 1.35; }
 #best { font-size: clamp(26px, 4.4vw, 44px); line-height: 1.15; font-weight: 700; }
 #pages { font-size: 22px; }
 #book, #settings { align-content: start; }
@@ -127,12 +147,17 @@ h1 { font-size: clamp(56px, 13vw, 124px); line-height: .92; font-weight: 700; le
 .set:has(.keys) { align-items: start; }
 .set button[aria-pressed="true"] { background: var(--blue); color: var(--paper); border-color: var(--paper); }
 input[type="range"] { appearance: none; width: 200px; height: 44px; background: transparent; cursor: pointer; }
-input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: var(--rough); background: var(--paper); }
-input[type="range"]::-webkit-slider-thumb { appearance: none; width: 32px; height: 32px; margin-top: -14px; background: var(--blue); border: 3px solid var(--paper); border-radius: var(--round); }
-input[type="range"]::-moz-range-track { height: 4px; background: var(--paper); }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: var(--rough); background: var(--paper); }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 32px; height: 32px; margin-top: -12px; background: var(--blue); border: 3px solid var(--paper); border-radius: var(--round); }
+input[type="range"]::-moz-range-track { height: 8px; background: var(--paper); }
 input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; background: var(--blue); border: 3px solid var(--paper); border-radius: var(--round); }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 24px; }
 .keys dt { font-weight: 700; }
+
+/* ---------- 이야기 ---------- */
+#story { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 12px 16px; }
+#scene { width: min(100%, 1000px, (100vh - 190px) * 1.6); aspect-ratio: 8 / 5; border-radius: 16px 225px 18px 255px / 255px 18px 225px 16px; }
+#story-text { font-size: clamp(24px, 4vw, 36px); line-height: 1.25; font-weight: 700; text-align: center; text-wrap: balance; }
 
 /* ---------- 세로로 들고 있을 때 ---------- */
 #rotate { position: fixed; inset: 0; z-index: 5; background: var(--paper); color: var(--ink); display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
@@ -161,6 +186,8 @@ body:not(.touch) :is(#controls, .touch-only), .touch :is(.key, #next, .mouse-onl
 #right-zone { right: 0; }
 .ctl { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; min-height: 0; padding: 0; margin: 0; background: var(--shade); color: var(--paper); border: 3px solid var(--paper); font-weight: 700; font-size: 19px; line-height: 1.05; text-align: center; touch-action: none; }
 .touch .ctl:is(:hover, :active) { transform: translate(-50%, -50%); }
+.special { border-color: var(--blue); font-size: 14px; border-width: 2px; }
+.ctl:disabled { border-color: var(--soft); color: var(--soft); }
 .ctl.on { background: var(--paper); color: var(--ink); }
 .stick { border-style: dashed; border-radius: var(--round); pointer-events: none; }
 .stick.on { background: var(--shade); border-style: solid; }
@@ -174,11 +201,11 @@ body:not(.touch) :is(#controls, .touch-only), .touch :is(.key, #next, .mouse-onl
 .arranging :is(#pause, #open-desk, #now, #hp, #place) { visibility: hidden; }
 
 /* 휴대폰 가로 화면: 왼쪽에 문장, 오른쪽에 카드 */
-.phone #desk { position: fixed; inset: 0; min-height: 0; overflow: auto; padding: 8px; gap: 8px; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.55fr) minmax(0, 1fr); align-content: stretch; user-select: none; -webkit-user-select: none; }
+.phone #desk { position: fixed; inset: 0; min-height: 0; overflow: auto; padding: 8px; gap: 8px; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1.55fr) minmax(0, 1fr); align-content: stretch; user-select: none; -webkit-user-select: none; }
 .phone :is(#try, #pick-title) { display: none; }
 .phone .tabs { gap: 4px; }
 .phone .tabs button { min-height: 36px; font-size: 17px; padding: 0 12px; border-width: 2px; }
-.phone .strip { padding: 8px 8px 4px; display: grid; align-content: center; overflow: auto; }
+.phone .strip { padding: 8px 8px 4px; display: grid; align-content: safe center; overflow: auto; }   /* safe: 내용이 길면 가운데 맞춤을 풀어서 첫 줄이 안 잘려요 */
 .phone .row { gap: 4px; }
 .phone .row + .row { margin-top: 4px; }
 .phone .slot { font-size: 12.5px; white-space: nowrap; }
@@ -186,9 +213,9 @@ body:not(.touch) :is(#controls, .touch-only), .touch :is(.key, #next, .mouse-onl
 .phone .slot .empty { font-size: 13px; }
 .phone .slot .here { box-shadow: 0 0 0 3px var(--blue); }
 .phone #message { font-size: 19px; line-height: 1.12; margin-top: 4px; }
-.phone .pick { grid-column: 2; grid-row: 1 / 4; overflow: auto; }
+.phone .pick { grid-column: 2; grid-row: 1 / 5; overflow: auto; }
 .phone .cards { min-height: 100%; display: flex; flex-direction: column; gap: 4px; }
-.phone .cards .card { flex: 1 0 38px; max-height: 64px; min-height: 38px; padding: 0 8px; border-width: 2px; grid-template-columns: auto 1fr; align-content: center; align-items: baseline; gap: 0 8px; line-height: 1.05; }
+.phone .cards .card { flex: 1 0 auto; max-height: 64px; min-height: 38px; padding: 0 8px; border-width: 2px; grid-template-columns: auto 1fr; align-content: center; align-items: baseline; gap: 0 8px; line-height: 1.05; }
 .phone .cards .card b { font-size: 19px; }
 .phone .cards .card span { font-size: 14px; }
 .phone .card.new b::after { font-size: 13px; }
@@ -211,15 +238,40 @@ body:not(.touch) :is(#controls, .touch-only), .touch :is(.key, #next, .mouse-onl
 .phone .page { padding: 12px 24px; gap: 8px; }
 .phone .page h2 { font-size: 28px; }
 .phone .page p { font-size: 17px; line-height: 1.2; }
-.phone #offers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.phone #offers .card { min-height: 150px; padding: 8px 12px; gap: 4px; }
-.phone #offers b { font-size: 32px; }
-.phone #offers span { font-size: 16px; }
-.phone #offers em { font-size: 16px; line-height: 1.15; }
+.phone .picks { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; }
+.phone .picks .card { min-height: 150px; padding: 8px 12px; gap: 4px; }
+.phone .picks b { font-size: 32px; }
+.phone #majors b { font-size: 22px; }
+.phone .picks span { font-size: 16px; }
+.phone .picks em { font-size: 16px; line-height: 1.15; }
+.phone #arrive .strip p { font-size: 18px; line-height: 1.25; }
+.phone #gifts { min-height: 0; flex-direction: row; }
+.phone #gifts .card { flex: 1 1 0; max-height: none; display: block; padding: 4px 8px; }
+.phone #story { position: fixed; inset: 0; min-height: 0; container-type: size; padding: 8px 16px; gap: 4px; }
+.phone #scene { width: min(100%, (100cqh - 110px) * 1.6); }
+.phone #desk:has(.extra) .row:not(.extra) .slot button { min-height: 40px; font-size: clamp(13px, 2vw, 16px); }
+.phone #desk:has(.extra) #message { font-size: 17px; }
+.phone #story-text { font-size: 20px; }
+.phone #note { font-size: 14px; line-height: 1.15; }
+.phone #tip { font-size: 13px; line-height: 1.1; grid-column: 1; }
+.phone .page #shelf-foes { font-size: 15px; line-height: 1.15; }
+.phone .row.extra { padding-top: 4px; }
+.phone .row.extra .slot button { min-height: 32px; font-size: 14px; }
+.phone #desk:has(.row:nth-child(3)) :is(#tip, #note) { display: none; }   /* 줄이 셋이면 설명보다 문장이 먼저예요 */
+.phone #desk:has(.row:nth-child(3)) .strip { padding-block: 4px; }
+.phone #desk:has(.row:nth-child(3)) .slot { font-size: 11px; line-height: 1.05; }
+.phone #desk:has(.row:nth-child(3)) .slot button { min-height: clamp(28px, 10.5vh, 40px); padding-block: 0; }
+.phone.turned #desk:has(.row:nth-child(3)) .slot button { min-height: clamp(28px, 10.5vw, 40px); }
+.phone #desk:has(.row:nth-child(3)) .row + .row { margin-top: 2px; padding-top: 2px; }
+.phone #desk:has(.row:nth-child(3)) #message { font-size: clamp(14px, 1.9vw, 17px); line-height: 1.05; margin-top: 2px; }
+@media (max-height: 320px) and (orientation: landscape), (max-width: 320px) { .phone #desk:has(.row:nth-child(3)) { padding-block: 4px; gap: 4px 8px; } }
+.phone #paused { grid-template-columns: auto auto; }   /* 멈춤 버튼은 두 개씩 두 줄 */
+.phone #paused :is(h2, p) { grid-column: 1 / -1; }
+.phone #paused button { width: 100%; }
 .phone #best { font-size: 26px; }
 .phone .page .strip { padding: 8px 12px; }
 .phone .set { padding: 8px 0; }
 .phone .set h3 { font-size: 21px; }
 
 /* 회전이 잠긴 휴대폰에서는 화면을 우리가 직접 돌려서 보여줘요 */
-.turned :is(#play, #desk, .page) { position: fixed; inset: auto; left: 0; top: 0; min-height: 0; width: 100dvh; height: 100dvw; overflow: auto; transform-origin: 0 0; transform: translateX(100dvw) rotate(90deg); }
+.turned :is(#play, #desk, #story, .page) { position: fixed; inset: auto; left: 0; top: 0; min-height: 0; width: 100dvh; height: 100dvw; overflow: auto; transform-origin: 0 0; transform: translateX(100dvw) rotate(90deg); }

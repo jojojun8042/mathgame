@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fdfdfb'/%3E%3Cpath d='M12 50 40 18l10 9-28 28-14 4z' fill='%231d4ed8' stroke='%2317171b' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -28,41 +28,56 @@
   <canvas id="poster" aria-hidden="true"></canvas>
   <h1>문과의 <br>이과침공</h1>
   <p class="lead">단어 카드로 문장을 만들면, 그 글자가 날아가요. 문법에 맞아야 쏠 수 있어요.</p>
-  <button id="start" class="go">시작하기</button>
+  <div class="menu"><button id="continue" class="go" hidden>이어하기</button><button id="start" class="go">시작하기</button></div>
   <div class="menu">
     <button id="practice">연습하기</button>
     <button id="open-book">문장집</button>
     <button id="open-settings">설정</button>
   </div>
   <aside id="notice" class="note" aria-label="업데이트 공지" hidden>
-    <h2>휴대폰 조작이 편해졌어요</h2>
+    <h2>이과대가 모두 열렸어요</h2>
     <ul>
-      <li>왼쪽을 끌면 걷고, 위로 밀면 점프해요</li>
-      <li>오른쪽을 누르면 가까운 적을 겨눠요</li>
-      <li>설정에서 버튼 크기와 자리를 바꿔요</li>
+      <li>물리관부터 학장실까지 다섯 곳이 늘었어요</li>
+      <li>학과를 골라서 시작해요</li>
+      <li>하던 판을 이어서 할 수 있어요</li>
     </ul>
     <button id="close-notice">닫기</button>
   </aside>
   <p class="credit">이과의 문과침공(YuAn_Games)에서 영감을 받은 별개의 게임이에요.</p>
 </main>
 
+<section id="story" hidden aria-label="이야기">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <p id="story-text" aria-live="polite"></p>
+  <div class="menu"><button id="story-next" class="go">다음</button><button id="story-skip" class="line">건너뛰기</button></div>
+</section>
+
+<section id="major" class="page" hidden aria-label="학과 고르기">
+  <div class="top"><h2>학과를 골라 주세요</h2><button id="close-major">처음으로</button></div>
+  <p id="major-text"></p>
+  <div id="majors" class="picks"></div>
+</section>
+
 <section id="desk" hidden aria-label="책상">
   <div class="tabs">
     <button id="tab-0">문장 1</button>
     <button id="tab-1">문장 2</button>
+    <button id="translate" hidden>번역하기</button>
     <button id="leave-desk">처음으로</button>
   </div>
   <div class="strip">
     <div id="slots"></div>
     <p id="message" aria-live="polite"></p>
+    <p id="note"></p>
   </div>
+  <p id="tip" hidden></p>
   <canvas id="try" aria-hidden="true"></canvas>
   <div class="pick"><p id="pick-title"></p><div class="cards" id="cards"></div></div>
   <div class="desk-foot"><p id="preview"></p><button id="go-room" class="go"></button></div>
 </section>
 
 <section id="play" hidden aria-label="시험장">
-  <div class="bar"><div id="hp" role="img"></div><p id="place"></p><button id="pause">잠시 멈춤<span class="key"> (Esc)</span></button></div>
+  <div class="bar"><div id="hp" role="img"></div><p id="place"></p><span class="mouse-only menu"><button id="pc-skill" hidden></button><button id="pc-call" hidden></button></span><button id="pause">잠시 멈춤<span class="key"> (Esc)</span></button></div>
   <div class="sheet"><canvas id="room" tabindex="0" aria-label="게임 화면. A와 D로 걷고, 스페이스로 점프하고, 시프트로 구르고, 마우스로 쏘고, Q로 문장을 바꿔요."></canvas></div>
   <div class="hud"><div id="now"></div><p id="next"></p><button id="open-desk">책상 열기<span class="key"> (E)</span></button></div>
   <div id="controls">
@@ -73,15 +88,27 @@
     <button id="jump" class="ctl">점프</button>
     <button id="roll" class="ctl">구르기</button>
     <button id="swap" class="ctl">문장<br>바꾸기</button>
+    <button id="skill" class="ctl special" hidden></button>
+    <button id="call" class="ctl special" hidden></button>
   </div>
   <div id="arrange" hidden><h2>버튼을 끌어서 옮겨 주세요</h2><p>자리는 저절로 저장돼요.</p><div class="menu"><button id="arrange-done">다 됐어요</button><button id="arrange-reset">처음 자리로</button></div></div>
-  <div id="paused" hidden><h2>잠시 멈췄어요</h2><button id="resume" class="go">계속하기</button><button id="pause-settings">설정</button><button id="quit">그만하고 처음으로</button></div>
+  <div id="paused" hidden><h2>잠시 멈췄어요</h2><p>문장이 안 통하면 책상으로 돌아가서 고쳐 보세요.</p><button id="resume" class="go">계속하기</button><button id="retry">책상부터 다시 하기</button><button id="pause-settings">설정</button><button id="quit">그만하고 처음으로</button></div>
 </section>
 
 <section id="shelf" class="page" hidden aria-label="책장">
   <h2>책장에서 한 장을 골라 주세요</h2>
-  <p>고른 카드는 이번 판이 끝날 때까지 쓸 수 있어요. 체력도 한 칸 회복해요.</p>
-  <div id="offers"></div>
+  <p>고른 카드는 이번 판이 끝날 때까지 쓸 수 있어요. <span id="shelf-rest"></span></p>
+  <p id="shelf-foes"></p>
+  <div id="offers" class="picks"></div>
+</section>
+
+<section id="arrive" class="page" hidden aria-label="새로운 장소">
+  <h2 id="arrive-title"></h2>
+  <p id="arrive-unit"></p>
+  <div class="strip"><p id="arrive-text"></p></div>
+  <p id="gifts-title">교수에게서 문법 카드를 받았어요. 체력도 모두 채웠어요.</p>
+  <div id="gifts" class="cards"></div>
+  <div class="menu"><button id="arrive-go" class="go">책상으로 가기</button></div>
 </section>
 
 <section id="result" class="page" hidden aria-label="결과">
@@ -94,7 +121,7 @@
 
 <section id="book" class="page" hidden aria-label="문장집">
   <div class="top"><h2>문장집</h2><button id="close-book">처음으로</button></div>
-  <div id="picture" hidden><img alt="" src="data:,"><p></p><a download="문과의 이과침공 문장.png">이미지 저장하기</a></div>
+  <div id="picture" hidden><div></div><p></p><a download="문과의 이과침공 문장.png">이미지 저장하기</a></div>
   <ol id="sentences"></ol>
 </section>
 
@@ -105,7 +132,7 @@
   <div class="set touch-only"><h3>스틱으로 점프와 구르기</h3><p>왼쪽 스틱을 위로 밀면 점프하고, 아래로 밀면 굴러요.</p><button data-set="flick"></button></div>
   <div class="set touch-only"><h3><label for="size">버튼 크기</label></h3><p>오른쪽으로 밀수록 커져요.</p><input id="size" type="range" min="0.8" max="1.4" step="0.1"></div>
   <div class="set touch-only"><h3>버튼 자리</h3><p>버튼을 끌어서 손에 편한 곳으로 옮겨요.</p><button id="open-arrange">옮기기</button></div>
-  <div class="set mouse-only"><h3>조작</h3><dl class="keys"><dt>A, D</dt><dd>걷기</dd><dt>Space</dt><dd>점프</dd><dt>Shift, S</dt><dd>구르기</dd><dt>마우스</dt><dd>조준하고 발사</dd><dt>Q</dt><dd>문장 바꾸기</dd><dt>Esc</dt><dd>잠시 멈춤</dd></dl></div>
+  <div class="set mouse-only"><h3>조작</h3><dl class="keys"><dt>A, D</dt><dd>걷기</dd><dt>Space</dt><dd>점프</dd><dt>Shift, S</dt><dd>구르기</dd><dt>마우스</dt><dd>조준하고 발사</dd><dt>Q</dt><dd>문장 바꾸기</dd><dt>F</dt><dd>학과 특기</dd><dt>R</dt><dd>독립어 외치기</dd><dt>Esc</dt><dd>잠시 멈춤</dd></dl></div>
 </section>
 
 <section id="rotate" hidden>
@@ -115,10 +142,15 @@
   <button id="turn">돌린 화면으로 하기</button>
 </section>
 
-<script src="js/rules.js"></script>
-<script src="js/draw.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/game.js"></script>
-<script src="js/touch.js"></script>
+<!-- 코드를 고쳐서 올릴 때는 v 뒤의 숫자를 모두 하나씩 올려요. 그래야 예전 파일이 섞이지 않아요 -->
+<script src="js/grammar.js?v=2"></script>
+<script src="js/rules.js?v=2"></script>
+<script src="js/boss.js?v=2"></script>
+<script src="js/places.js?v=2"></script>
+<script src="js/draw.js?v=2"></script>
+<script src="js/story.js?v=2"></script>
+<script src="js/sound.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/touch.js?v=2"></script>
 </body>
 </html>

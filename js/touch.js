@@ -69,6 +69,7 @@ for (const name of ['jump', 'roll']) {
   track($(name), { down: () => arranging || push(true), up: () => push(false) });
 }
 track($('swap'), { down() { if (!arranging) { swapSentence(); $('swap').classList.add('on'); } }, up: () => $('swap').classList.remove('on') });
+for (const [name, action] of [['skill', useSkill], ['call', shoutCall]]) track($(name), { down() { if (!arranging && !$(name).disabled) action(); }, up() {} });
 // 누르고 있던 것을 모두 놓아요
 function letGo() {
   for (const key in keys) keys[key] = false;
@@ -81,9 +82,10 @@ addEventListener('blur', letGo);
 /* ---------- 버튼 자리 옮기기 ---------- */
 function arrange(on) {
   arranging = on; document.body.classList.toggle('arranging', on); $('arrange').hidden = !on;
+  if (on) for (const [name, text] of [['skill', '특기'], ['call', '독립어']]) Object.assign($(name), { hidden: false, disabled: false, textContent: text });   // 옮길 수 있게 모두 보여줘요
 }
 $('open-arrange').onclick = () => {
-  kit ||= { owned: START_CARDS, sentences: firstSentences(), active: 0, fresh: null };   // 아직 한 판도 안 했을 때
+  kit ||= { owned: START_CARDS, sentences: firstSentences(), active: 0, fresh: [] };   // 아직 한 판도 안 했을 때
   const back = cameFrom;                                   // 게임을 멈추고 들어왔을 수도 있으니 방은 건드리지 않아요
   show('play'); paused = true; $('paused').hidden = true; arrange(true); layout();
   $('arrange-done').onclick = () => { arrange(false); show('settings'); cameFrom = back; };
