@@ -4,130 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>문과의 이과침공</title>
-<meta name="claude:search" content="단어 카드로 문장을 조립해 글자를 쏘는 2D 플랫포머 액션 게임의 시험판. 국어 문법에 맞는 문장만 발사되고, 부사어가 글자의 날아가는 길을 정한다. 흰 공책에 검은 펜으로 그린 낙서풍 화면이다. 문법 게임, 국어 교육 게임, 슈팅 게임. 컴퓨터와 휴대폰에서 할 수 있다.">
+<meta name="claude:search" content="단어 카드로 문장을 조립해 글자를 쏘는 2D 로그라이크 액션 게임. 국어 문법에 맞는 문장만 발사되고, 수학관의 방 다섯 개와 적분 교수를 돌파한다. 흰 공책에 검은 펜으로 그린 낙서풍 화면이고 컴퓨터와 휴대폰에서 할 수 있다. 문법 게임, 국어 교육 게임, 슈팅 게임.">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fdfdfb'/%3E%3Cpath d='M12 50 40 18l10 9-28 28-14 4z' fill='%231d4ed8' stroke='%2317171b' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
-<style>
-/* 색은 네 가지뿐이에요: 종이, 잉크, 빨간 펜, 파란 펜 */
-:root { color-scheme: light; --paper: #fdfdfb; --ink: #17171b; --red: #d81e2c; --blue: #1d4ed8; --line: #dbe6f4; --gray: #a9acb5; }
-* { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; }
-body { margin: 0; background: var(--ink); color: var(--ink); -webkit-tap-highlight-color: transparent; font: 400 20px/1.4 Gaegu, "Nanum Pen Script", "Malgun Gothic", sans-serif; overflow-x: clip; word-break: keep-all; }
-h1, h2, p, ul { margin: 0; }
-[hidden] { display: none !important; }
-/* 모서리를 서로 다르게 둥글려서 손으로 그린 네모처럼 보이게 해요 */
-button, .sheet, .strip, .note { border: 3px solid var(--ink); border-radius: 255px 18px 225px 16px / 16px 225px 18px 255px; }
-button { font: inherit; font-weight: 700; color: var(--ink); background: var(--paper); min-height: 44px; padding: 6px 18px; cursor: pointer; }
-button:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
-button:disabled { color: var(--gray); border-color: var(--gray); cursor: not-allowed; }
-@media (hover: hover) { button:hover:not(:disabled) { transform: rotate(-1deg) scale(1.03); } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-.go { background: var(--ink); color: var(--paper); font-size: 28px; padding: 8px 32px; }
-.go:disabled { background: transparent; }
-
-/* 첫 화면 */
-#title { position: relative; min-height: 100%; background: var(--paper); overflow: hidden; padding: clamp(20px, 5vw, 56px); display: grid; align-content: start; justify-items: start; gap: 16px; }
-#poster { position: absolute; inset: 0; width: 100%; height: 100%; }
-#title > :not(canvas) { position: relative; }
-h1 { font-size: clamp(56px, 13vw, 124px); line-height: .92; font-weight: 700; letter-spacing: -.03em; }
-#title .lead { font-size: 24px; line-height: 1.3; max-width: min(17em, 100% - 290px); }
-#title .note { position: absolute; top: clamp(20px, 4vw, 44px); right: clamp(16px, 4vw, 48px); width: 270px; background: #fff; padding: 22px 18px 14px; transform: rotate(2.5deg); }
-.note::before { content: ""; position: absolute; top: -15px; left: 38%; width: 76px; height: 26px; background: #17171b26; transform: rotate(-4deg); }
-.note h2 { font-size: 24px; line-height: 1.2; }
-.note ul { padding-left: 1.1em; margin: 6px 0 10px; font-size: 19px; line-height: 1.3; }
-.credit { position: absolute !important; left: 0; right: 0; bottom: 0; padding: 10px clamp(20px, 5vw, 56px); color: var(--paper); font-size: 17px; line-height: 1.25; }
-@media (max-width: 640px) { #title .note { position: relative; top: 0; right: 0; width: 100%; } #title .lead { max-width: none; } }
-
-/* 책상: 문장을 조립하는 화면 */
-#desk { min-height: 100%; color: var(--paper); padding: clamp(18px, 4vw, 44px) max(16px, calc(50vw - 520px)); display: grid; gap: 18px; align-content: center; }
-#desk h2 { font-size: 36px; line-height: 1; }
-#desk .go:not(:disabled) { border-color: var(--paper); }
-.strip { background: var(--paper); color: var(--ink); padding: 18px 16px 14px; }
-.slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.slot { text-align: center; font-size: 18px; }
-.slot button { width: 100%; min-height: 72px; padding: 4px; font-size: clamp(20px, 3.6vw, 34px); line-height: 1.05; margin-bottom: 4px; }
-.slot .empty { border-style: dashed; border-color: var(--gray); color: #74777f; font-size: clamp(15px, 2.2vw, 20px); font-weight: 400; }
-.slot .closed { background: repeating-linear-gradient(-45deg, transparent 0 9px, var(--line) 9px 11px); }
-.slot .wrong { border-color: var(--red); color: var(--red); text-decoration: underline wavy var(--red) 2px; text-underline-offset: 6px; }
-#message { font-size: clamp(24px, 4vw, 34px); line-height: 1.2; font-weight: 700; margin-top: 12px; min-height: 1.2em; }
-#message.bad { color: var(--red); }
-.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 560px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.card { text-align: left; padding: 10px 14px; line-height: 1.2; display: grid; align-content: start; gap: 2px; }
-.card b { font-size: 30px; line-height: 1; }
-.card span { font-weight: 400; font-size: 18px; }
-.card[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--paper); }
-.desk-foot { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; font-size: 22px; }
-
-/* 시험장: 실제로 플레이하는 화면 */
-#play { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 12px; }
-.sheet { width: min(100%, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; border-width: 0; border-radius: 255px 18px 0 0 / 16px 225px 0 0; overflow: hidden; }
-#room { width: 100%; height: 100%; display: block; cursor: crosshair; outline: none; touch-action: none; }
-.hud { width: 100%; max-width: 1240px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; color: var(--paper); }
-#now { display: flex; flex-wrap: wrap; gap: 8px; }
-#now div { text-align: center; font-size: 16px; line-height: 1.2; }
-#now b { display: block; background: var(--paper); color: var(--ink); font-size: 26px; line-height: 1; padding: 8px 14px; border-radius: 12px 4px 14px 5px / 5px 13px 4px 12px; margin-bottom: 3px; }
-#stats { font-size: 20px; line-height: 1.2; }
-@media (max-width: 860px) { #now { flex-basis: 100%; } }
-
-/* 휴대폰: 게임 화면은 가운데, 버튼은 양옆의 검은 자리에 둬요 (body에 touch가 붙을 때만) */
-#controls { display: contents; }
-body:not(.touch) #controls, .touch .key, .touch #stats { display: none; }
-.touch #play { position: fixed; inset: 0; min-height: 0; display: block; padding: 0; container-type: size; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --side: clamp(96px, 14cqw, 132px); --sheet: min(100cqw - 2 * var(--side), 100cqh * 16 / 9); }
-.touch .sheet { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: var(--sheet); border-radius: 0; }
-.touch .hud { display: contents; }
-.touch #now { position: absolute; z-index: 1; left: calc(50% - var(--sheet) / 2 + 8px); top: calc(50% - var(--sheet) * 9 / 32 + 6px); gap: 5px; pointer-events: none; }
-.touch #now div { font-size: 12px; color: #55585f; }
-.touch #now b { font-size: 18px; padding: 4px 8px; border: 2px solid var(--ink); margin-bottom: 1px; }
-.pad { position: absolute; bottom: 10px; width: calc(var(--side) - 14px); display: grid; gap: 7px; }
-#walk { left: 7px; color: var(--paper); grid-template-columns: 1fr 1fr; gap: 0; height: 92px; border: 3px solid var(--paper); border-radius: 225px 18px 255px 16px / 18px 225px 16px 255px; touch-action: none; }
-#walk span { display: grid; place-items: center; }
-#walk span + span { border-left: 2px dashed #fdfdfb66; }
-#walk svg { width: 34px; }
-.right { right: 7px; }
-.touch #jump, .touch #roll { background: transparent; color: var(--paper); border-color: var(--paper); min-height: 42px; padding: 0; font-size: 20px; touch-action: none; }
-#stick { position: relative; aspect-ratio: 1; border: 3px dashed var(--paper); border-radius: 51% 49% 52% 48% / 48% 52% 49% 51%; touch-action: none; }
-#stick span { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23%; background: var(--paper); border-radius: 49% 51% 47% 53% / 52% 48% 51% 49%; display: grid; place-items: center; color: var(--ink); font-size: 17px; font-weight: 700; pointer-events: none; }
-.touch #walk .on, .touch #jump.on, .touch #roll.on { background: var(--paper); color: var(--ink); }
-#stick.on { border-style: solid; }
-.touch #open-desk { position: absolute; top: 8px; right: 7px; width: calc(var(--side) - 14px); padding: 2px; min-height: 40px; font-size: 18px; }
-
-/* 휴대폰 책상: 왼쪽에 문장, 오른쪽에 카드 */
-.phone #desk { position: fixed; inset: 0; min-height: 0; overflow: auto; padding: 8px 12px; gap: 8px 12px; grid-template: minmax(0, 1fr) auto / minmax(0, 1.12fr) minmax(0, 1fr); align-content: stretch; user-select: none; -webkit-user-select: none; }
-.phone #desk h2 { position: absolute; opacity: 0; pointer-events: none; }
-.phone .strip { padding: 10px 8px 6px; display: grid; align-content: center; }
-.phone .slots { grid-template-columns: 1fr 1.35fr 1fr 1fr .95fr; gap: 5px; }
-.phone .slot { font-size: 13px; white-space: nowrap; }
-.phone .slot button { display: block; min-height: 54px; padding: 2px 0; font-size: 18px; border-width: 2px; margin-bottom: 0; }
-.phone .slot .empty { font-size: 14px; }
-.phone #message { font-size: 22px; line-height: 1.15; margin-top: 6px; }
-.phone .cards { grid-column: 2; grid-row: 1 / 3; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 6px; }
-.phone .card { min-height: 0; padding: 3px 8px; border-width: 2px; grid-template-columns: auto 1fr; align-content: center; align-items: baseline; gap: 0 8px; line-height: 1.1; }
-.phone .card b { font-size: 21px; }
-.phone .card span { font-size: 14px; }
-.phone .card span:last-child { grid-column: 1 / -1; font-size: clamp(13px, 1.75vw, 15px); white-space: nowrap; }
-.phone .desk-foot { grid-column: 1; gap: 6px 12px; font-size: 16px; line-height: 1.15; flex-wrap: nowrap; }
-.phone .desk-foot .go { font-size: 19px; padding: 4px 14px; flex: none; }
-
-/* 휴대폰 첫 화면 */
-.phone #title { padding: 14px 20px; gap: 8px; }
-.phone h1 { font-size: 50px; line-height: 1; }
-.phone h1 br { display: none; }
-.phone #title .lead { font-size: 19px; line-height: 1.2; }
-.phone .go { font-size: 24px; padding: 4px 26px; }
-.phone #title .note { position: absolute; top: 16px; right: 16px; width: 236px; padding: 14px 14px 8px; }
-.phone .note h2 { font-size: 20px; }
-.phone .note ul { font-size: 16px; line-height: 1.15; margin: 3px 0 5px; }
-.phone .note button { min-height: 38px; font-size: 17px; padding: 2px 14px; }
-.phone .credit { font-size: 14px; padding-block: 8px; }
-
-/* 세로로 들고 있을 때 */
-#rotate { position: fixed; inset: 0; z-index: 5; background: var(--paper); display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
-#rotate svg { width: 150px; }
-#rotate h2 { font-size: 34px; line-height: 1.1; }
-/* 회전이 잠긴 휴대폰에서는 화면을 우리가 직접 돌려서 보여줘요 */
-.turned #play, .turned #desk { inset: auto; left: 0; top: 0; width: 100dvh; height: 100dvw; transform-origin: 0 0; transform: translateX(100dvw) rotate(90deg); }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -136,38 +17,44 @@ body:not(.touch) #controls, .touch .key, .touch #stats { display: none; }
   <h1>문과의 <br>이과침공</h1>
   <p class="lead">단어 카드로 문장을 만들면, 그 글자가 날아가요. 문법에 맞아야 쏠 수 있어요.</p>
   <button id="start" class="go">시작하기</button>
+  <div class="menu">
+    <button id="practice">연습하기</button>
+    <button id="open-book">문장집</button>
+    <button class="mute"></button>
+  </div>
   <aside id="notice" class="note" aria-label="업데이트 공지" hidden>
-    <h2>이제 휴대폰에서도 할 수 있어요</h2>
+    <h2>본편이 시작됐어요</h2>
     <ul>
-      <li>휴대폰을 가로로 들고 화면 버튼으로 움직여요</li>
-      <li>오른쪽 스틱을 끌면 조준하고 쏴요</li>
+      <li>수학관 방 다섯 개와 적분 교수가 기다려요</li>
+      <li>카드가 30장으로 늘었어요</li>
+      <li>휴대폰은 가로로 들고 하면 돼요</li>
     </ul>
     <button id="close-notice">닫기</button>
   </aside>
   <p class="credit">이과의 문과침공(YuAn_Games)에서 영감을 받은 별개의 게임이에요.</p>
 </main>
 
-<section id="desk" hidden aria-labelledby="desk-title">
-  <h2 id="desk-title">책상</h2>
+<section id="desk" hidden aria-label="책상">
+  <div class="tabs">
+    <button id="tab-0">문장 1</button>
+    <button id="tab-1">문장 2</button>
+    <button id="leave-desk">처음으로</button>
+  </div>
   <div class="strip">
-    <div class="slots" id="slots"></div>
+    <div id="slots"></div>
     <p id="message" aria-live="polite"></p>
   </div>
-  <div class="cards" id="cards"></div>
-  <div class="desk-foot">
-    <p id="preview"></p>
-    <button id="go-room" class="go">시험장으로 가기</button>
-  </div>
+  <canvas id="try" aria-hidden="true"></canvas>
+  <div class="pick"><p id="pick-title"></p><div class="cards" id="cards"></div></div>
+  <div class="desk-foot"><p id="preview"></p><button id="go-room" class="go"></button></div>
 </section>
 
 <section id="play" hidden aria-label="시험장">
-  <div class="sheet"><canvas id="room" tabindex="0" aria-label="시험장. A와 D로 걷고, 스페이스로 점프하고, 시프트로 구르고, 마우스로 쏴요."></canvas></div>
-  <div class="hud">
-    <div id="now"></div>
-    <p id="stats"></p>
-    <button id="open-desk">책상 열기<span class="key"> (E)</span></button>
-  </div>
+  <div class="bar"><div id="hp" role="img"></div><p id="place"></p><button id="pause">잠시 멈춤<span class="key"> (Esc)</span></button></div>
+  <div class="sheet"><canvas id="room" tabindex="0" aria-label="게임 화면. A와 D로 걷고, 스페이스로 점프하고, 시프트로 구르고, 마우스로 쏘고, Q로 문장을 바꿔요."></canvas></div>
+  <div class="hud"><div id="now"></div><p id="next"></p><button id="open-desk">책상 열기<span class="key"> (E)</span></button></div>
   <div id="controls">
+    <button id="swap">문장<br>바꾸기</button>
     <div id="walk" class="pad" role="group" aria-label="걷기">
       <span><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-label="왼쪽"><path d="M29 17.5 6 16.5M15 7 5 17l11 10"/></svg></span>
       <span><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-label="오른쪽"><path d="m5 16.500 23 1M19 7l10 10-11 10"/></svg></span>
@@ -178,578 +65,39 @@ body:not(.touch) #controls, .touch .key, .touch #stats { display: none; }
       <div id="stick" role="group" aria-label="조준하고 쏘기"><span>쏘기</span></div>
     </div>
   </div>
+  <div id="paused" hidden><h2>잠시 멈췄어요</h2><button id="resume" class="go">계속하기</button><button class="mute"></button><button id="quit">그만하고 처음으로</button></div>
+</section>
+
+<section id="shelf" class="page" hidden aria-label="책장">
+  <h2>책장에서 한 장을 골라 주세요</h2>
+  <p>고른 카드는 이번 판이 끝날 때까지 쓸 수 있어요. 체력도 한 칸 회복해요.</p>
+  <div id="offers"></div>
+</section>
+
+<section id="result" class="page" hidden aria-label="결과">
+  <h2 id="result-title"></h2>
+  <p id="result-text"></p>
+  <div class="strip"><p>이번 판에서 가장 센 문장</p><p id="best"></p></div>
+  <p id="pages"></p>
+  <div class="menu"><button id="again" class="go">다시 하기</button><button id="home">처음으로</button></div>
+</section>
+
+<section id="book" class="page" hidden aria-label="문장집">
+  <div class="book-top"><h2>문장집</h2><button id="close-book">처음으로</button></div>
+  <div id="picture" hidden><img alt=""><p></p><a download="문과의 이과침공 문장.png">이미지 저장하기</a></div>
+  <ol id="sentences"></ol>
 </section>
 
 <section id="rotate" hidden>
-  <svg viewBox="0 0 150 120" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 24 51 23 52 84 21 85ZM32 78l8 0"/><path d="M76 64l58-1 1 32-60 1ZM126 74v11" /><path d="M64 28c22-10 40 0 46 20M99 41l11 9 8-12" stroke="#d81e2c"/></svg>
+  <svg viewBox="0 0 150 120" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 24 51 23 52 84 21 85ZM32 78l8 0"/><path d="M76 64l58-1 1 32-60 1ZM126 74v11"/><path d="M64 28c22-10 40 0 46 20M99 41l11 9 8-12" stroke="#d81e2c"/></svg>
   <h2>휴대폰을 가로로<br>돌려 주세요.</h2>
   <p>화면이 안 돌아가면 아래 버튼을 눌러 주세요.</p>
   <button id="turn">돌린 화면으로 하기</button>
 </section>
 
-<script id="rules">
-/* ==== 1. 규칙: 화면과 상관없이 문법과 숫자만 다루는 코드 ==== */
-
-// 명사 카드: 탄알의 종류를 정해요
-const NOUNS = {
-  별:   { damage: 10, speed: 640, radius: 18, sway: 1 },
-  파도: { damage: 14, speed: 400, radius: 30, sway: 2.4 },
-};
-
-// 서술어 카드: 필요한 성분(목적어)과 맞았을 때의 효과를 정해요
-const VERBS = {
-  찌르다: { needsObject: true,  times: 1.5, splash: 0,   forms: { '-다': '찌른다' } },
-  터지다: { needsObject: false, times: 0.9, splash: 120, forms: { '-다': '터진다' } },
-};
-
-// 받침이 있는지 보고 알맞은 조사를 붙여요. 예: josa('별', '이/가') → '별이'
-function josa(word, pair) {
-  const [withBatchim, without] = pair.split('/');
-  const hasBatchim = (word.charCodeAt(word.length - 1) - 0xAC00) % 28 > 0;
-  return word + (hasBatchim ? withBatchim : without);
-}
-
-// 문법 검사: 문제가 있는 칸과 이유를 목록으로 돌려줘요. 빈 목록이면 쏠 수 있어요
-function checkSentence(s) {
-  const problems = [];
-  const verb = VERBS[s.서술어];
-  if (!s.주어) problems.push({ slot: '주어', text: '주어가 필요해요. 무엇이 날아갈지 골라 주세요.' });
-  if (!verb) problems.push({ slot: '서술어', text: '서술어가 필요해요. 어떻게 공격할지 골라 주세요.' });
-  if (verb && verb.needsObject && !s.목적어) problems.push({ slot: '목적어', text: `'${s.서술어}'에는 목적어가 필요해요.` });
-  if (verb && !verb.needsObject && s.목적어) problems.push({ slot: '목적어', text: `'${s.서술어}'는 목적어와 함께 쓸 수 없어요.` });
-  if (!s.어미) problems.push({ slot: '어미', text: '문장을 끝맺을 어미가 필요해요.' });
-  return problems;
-}
-
-// 카드들을 이어서 한 문장으로 써요
-function sentenceText(s) {
-  return [
-    josa(s.주어, '이/가'),
-    s.부사어,
-    s.목적어 && josa(s.목적어, '을/를'),
-    VERBS[s.서술어].forms[s.어미],
-  ].filter(Boolean).join(' ') + '.';
-}
-
-// 피해와 발사 간격을 계산해요. 성분이 많을수록 천천히 쏴요
-function sentenceStats(s) {
-  const parts = [s.주어, s.부사어, s.목적어, s.서술어].filter(Boolean).length;
-  const damage = NOUNS[s.주어].damage * VERBS[s.서술어].times;
-  const interval = 0.2 + 0.1 * parts;
-  return { parts, damage, interval, dps: damage / interval };
-}
-
-// 시험장 배치. y는 아래로 갈수록 커져요
-const ROOM = {
-  w: 1280, h: 720, ground: 610,
-  rulers: [{ x: 250, y: 480, w: 230 }, { x: 540, y: 405, w: 190 }, { x: 820, y: 330, w: 330 }], // 아래에서 뚫고 올라가는 발판
-  books: { x: 880, y: 546, w: 70, h: 64 }, // 사방이 막힌 장애물
-};
-const RULER_H = 18;
-
-const newDummies = () => [{ id: 1, x: 1130, y: 610 }, { id: 2, x: 960, y: 330 }, { id: 3, x: 1060, y: 330 }];
-const DUMMY = { half: 35, h: 130 };
-
-// 주인공. x는 몸의 가운데, y는 발끝이에요
-const PLAYER = { half: 17, h: 76, walk: 300, jump: 820, gravity: 2000, rollSpeed: 640, rollTime: 0.36, rollWait: 0.6 };
-const newPlayer = () => ({ x: 90, y: ROOM.ground, vy: 0, onGround: true, face: 1, roll: 0, rollWait: 0, walking: false });
-
-// 주인공을 dt초만큼 움직여요
-function stepPlayer(p, input, dt) {
-  const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  p.walking = dir !== 0;
-  p.roll -= dt;
-  p.rollWait -= dt;
-  if (dir && p.roll <= 0) p.face = dir;
-  if (input.roll && p.rollWait <= 0) { p.roll = PLAYER.rollTime; p.rollWait = PLAYER.rollWait; }
-
-  // 좌우: 책 더미와 방 끝에서 멈춰요
-  const { books } = ROOM;
-  const oldX = p.x;
-  p.x += (p.roll > 0 ? p.face * PLAYER.rollSpeed : dir * PLAYER.walk) * dt;
-  p.x = Math.max(PLAYER.half, Math.min(ROOM.w - PLAYER.half, p.x));
-  const overBooks = x => x + PLAYER.half > books.x && x - PLAYER.half < books.x + books.w;
-  if (overBooks(p.x) && p.y > books.y) p.x = oldX < books.x ? books.x - PLAYER.half : books.x + books.w + PLAYER.half;
-
-  // 위아래: 떨어질 때만 바닥, 자, 책 위에 내려앉아요
-  if (input.jump && p.onGround) p.vy = -PLAYER.jump;
-  const oldY = p.y;
-  p.vy += PLAYER.gravity * dt;
-  p.y += p.vy * dt;
-  p.onGround = false;
-  const floors = [ROOM.ground];
-  for (const r of ROOM.rulers) if (p.x > r.x && p.x < r.x + r.w) floors.push(r.y);
-  if (overBooks(p.x)) floors.push(books.y);
-  for (const y of floors.sort((a, b) => a - b)) {
-    if (p.vy >= 0 && oldY <= y && p.y >= y) { p.y = y; p.vy = 0; p.onGround = true; break; }
-  }
-}
-
-// 부사어가 정하는 길: 앞으로 d만큼 갔을 때 옆으로 얼마나 벗어나는지 돌려줘요
-function pathOffset(adverb, d) {
-  return adverb === '출렁출렁' ? -42 * Math.sin(d / 300 * Math.PI * 2) : 0;
-}
-
-function newBullet(sentence, x, y, angle) {
-  const { speed, radius } = NOUNS[sentence.주어];
-  return { sentence, startX: x, startY: y, x, y, angle, speed, radius, d: 0, alive: true, blocked: false };
-}
-
-// 탄알을 dt초만큼 길을 따라 움직여요
-function stepBullet(b, dt) {
-  b.d += b.speed * dt;
-  const side = pathOffset(b.sentence.부사어, b.d) * (Math.cos(b.angle) < 0 ? -1 : 1); // 왼쪽으로 쏴도 위로 먼저 출렁여요
-  b.x = b.startX + Math.cos(b.angle) * b.d - Math.sin(b.angle) * side;
-  b.y = b.startY + Math.sin(b.angle) * b.d + Math.cos(b.angle) * side;
-  const inside = (r, h) => b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + h;
-  b.blocked = b.y > ROOM.ground || inside(ROOM.books, ROOM.books.h) || ROOM.rulers.some(r => inside(r, RULER_H));
-  if (b.blocked || b.x < -60 || b.x > ROOM.w + 60 || b.y < -60) b.alive = false;
-}
-
-// 조준 스틱: 가운데에서 끈 방향이 조준 각도예요. 조금만 움직였으면 원래 각도를 지켜요
-function stickAngle(dx, dy, last) {
-  return Math.hypot(dx, dy) < 12 ? last : Math.atan2(dy, dx);
-}
-// 화면을 90도 돌려서 보여줄 때는 손가락이 움직인 방향도 같이 돌려요
-function turnBack(dx, dy, turned) {
-  return turned ? [dy, -dx] : [dx, dy];
-}
-
-const distanceToDummy = (b, t) => Math.hypot(
-  Math.max(t.x - DUMMY.half - b.x, 0, b.x - t.x - DUMMY.half),
-  Math.max(t.y - DUMMY.h - b.y, 0, b.y - t.y),
-);
-
-// 맞은 허수아비와 피해를 돌려줘요. 아직 아무 데도 안 맞았으면 null이에요
-function hitTargets(b, dummies) {
-  const { splash } = VERBS[b.sentence.서술어];
-  const { damage } = sentenceStats(b.sentence);
-  const touched = !b.blocked && dummies.find(t => distanceToDummy(b, t) <= b.radius);
-  if (!touched && !(b.blocked && splash)) return null;
-  b.alive = false;
-  const targets = splash ? dummies.filter(t => distanceToDummy(b, t) <= splash) : [touched];
-  return targets.map(dummy => ({ dummy, damage }));
-}
-</script>
-
-<script>
-{
-/* ==== 2. 저장: 이 브라우저에만 기억해요. 막혀 있으면 그냥 넘어가요 ==== */
-const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
-const $ = id => document.getElementById(id);
-
-/* ==== 3. 낙서 펜: 선을 일부러 조금씩 흔들어서 손그림처럼 그려요 ==== */
-const PAPER = '#fdfdfb', INK = '#17171b', RED = '#d81e2c', BLUE = '#1d4ed8', PENCIL = '#cdd0d8', LINE = '#dbe6f4';
-const touch = matchMedia('(pointer: coarse)').matches;   // 손가락으로 쓰는 기기인지
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let pen;          // 지금 그리고 있는 캔버스
-let frame = 0;    // 0, 1, 2를 오가며 선이 살아 움직이는 느낌을 줘요
-let count = 0;
-
-// 그림마다 번호를 정해 두면, 같은 그림은 늘 같은 모양으로 흔들려요
-const startDoodle = id => { count = id * 997 + frame * 131; };
-const shake = () => { const n = Math.sin(++count * 127.1) * 43758.5453; return (n - Math.floor(n)) * 2 - 1; };
-
-function scribble(points, { color = INK, width = 3, fill, rough = 1.5 } = {}) {
-  pen.beginPath();
-  points.forEach(([x, y], i) => {
-    const [fromX, fromY] = points[i - 1] || [x, y];
-    const steps = Math.max(1, Math.round(Math.hypot(x - fromX, y - fromY) / 26));
-    for (let k = 1; k <= steps; k++) {
-      pen.lineTo(fromX + (x - fromX) * k / steps + shake() * rough, fromY + (y - fromY) * k / steps + shake() * rough);
-    }
-  });
-  if (fill) { pen.fillStyle = fill; pen.fill(); }
-  pen.strokeStyle = color; pen.lineWidth = width; pen.lineJoin = pen.lineCap = 'round';
-  if (width) pen.stroke();
-}
-const box = (x, y, w, h, style) => scribble([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y - 1]], style);
-const oval = (x, y, rx, ry, style) => scribble(Array.from({ length: 35 }, (_, i) => {
-  const a = -1.9 + i / 32 * Math.PI * 2;
-  return [x + Math.cos(a) * rx, y + Math.sin(a) * ry];
-}), { rough: .6, ...style });
-function write(text, x, y, size, color = INK, { weight = 700, align = 'center', font = 'Gaegu, "Nanum Pen Script", "Malgun Gothic", sans-serif' } = {}) {
-  pen.font = `${weight} ${size}px ${font}`; pen.fillStyle = color; pen.textAlign = align; pen.textBaseline = 'middle';
-  pen.fillText(text, x, y);
-}
-
-/* ==== 4. 등장하는 것들 그리기 ==== */
-function drawHero(hero, aim, time, size = 1.15) {
-  const { x, y, face, roll, walking, onGround } = hero;
-  startDoodle(1);
-  pen.save(); pen.translate(x, y); pen.scale(size, size);
-  if (roll > 0) {                                   // 몸을 동그랗게 말고 굴러요
-    pen.translate(0, -25); pen.rotate(face * (1 - roll / PLAYER.rollTime) * Math.PI * 2);
-    oval(0, 0, 25, 24, { fill: PAPER });
-    scribble([[-14, 4], [-4, 13], [9, 9], [12, -3], [3, -10], [-6, -4], [0, 3]], { width: 2.5 });
-    scribble([[-22, -10], [-8, -22], [8, -22]], { color: RED, width: 6 });
-    pen.restore(); return;
-  }
-  const step = walking && onGround ? Math.sin(time * 17) * 10 : 0;
-  const bob = walking && onGround ? Math.abs(Math.cos(time * 17)) * 2 : Math.sin(time * 3) * .7;
-  const legs = onGround ? [[-6 + step, 0], [6 - step, 0]] : [[-12, -6], [9, -9]];
-  for (const [i, [fx, fy]] of legs.entries()) scribble([[i ? 5 : -5, -20], [fx, fy], [fx + face * 7, fy]], { width: 3.5 });
-  // 목도리 꼬리는 가는 방향 반대로 날려요
-  const wind = walking ? 26 : 14;
-  scribble([[-face * 6, -37], [-face * (8 + wind * .5), -36 + Math.sin(time * 9) * 4], [-face * (8 + wind), -30 + Math.sin(time * 9 + 1) * 6]], { color: RED, width: 6, rough: .8 });
-  scribble([[-10, -40], [10, -40], [13, -17], [-13, -17], [-10, -41]], { fill: PAPER });
-  for (let i = 0; i < 4; i++) scribble([[-face * 11, -34 + i * 5], [-face * 3, -38 + i * 5]], { width: 1.6 });
-  oval(0, -57 + bob, 19, 18, { fill: PAPER });
-  scribble([[-19, -58], [-22, -70], [-13, -68], [-12, -80], [-3, -73], [4, -83], [8, -73], [18, -77], [16, -67], [21, -60], [12, -66], [2, -68], [-9, -65], [-19, -58]].map(([a, b]) => [a, b + bob]), { fill: INK, width: 2 });
-  for (const side of [-1, 1]) {
-    oval(face * 5 + side * 7.5, -56 + bob, 5.6, 5.8, { width: 2, rough: .5 });
-    pen.fillStyle = INK; pen.beginPath(); pen.arc(face * 6.5 + side * 7.5, -56 + bob, 1.9, 0, 7); pen.fill();
-  }
-  scribble([[face * 3, -46 + bob], [face * 9, -46.5 + bob]], { width: 2, rough: .5 });
-  scribble([[-12, -39], [0, -36], [12, -39]], { color: RED, width: 7, rough: .8 });
-  // 손에 든 커다란 펜은 마우스를 가리켜요
-  pen.translate(0, -34); pen.rotate(aim);
-  scribble([[0, 0], [16, 0]], { width: 4 });
-  box(8, -5, 30, 10, { fill: PAPER, width: 2.6, rough: .8 });
-  box(8, -5, 8, 10, { fill: BLUE, width: 2, rough: .6 });
-  scribble([[38, -5], [50, 0], [38, 5], [38, -5]], { fill: INK, width: 2, rough: .5 });
-  pen.restore();
-}
-
-const FACES = { 1: '√', 2: 'π', 3: 'Σ' };
-function drawDummy(dummy, time, size = 1) {
-  startDoodle(10 + dummy.id);
-  pen.save(); pen.translate(dummy.x, dummy.y); pen.scale(size, size);
-  pen.rotate((dummy.sway || 0) * Math.sin(time * 26) * .16);
-  scribble([[0, 0], [0, -50]], { width: 6 });
-  scribble([[-24, 0], [-12, -9], [0, -4], [12, -10], [24, 0]], { width: 3 });
-  scribble([[-50, -84], [50, -86]], { width: 6 });
-  // 실험 가운
-  scribble([[-15, -98], [15, -98], [46, -94], [46, -76], [22, -78], [27, -30], [-27, -30], [-22, -78], [-46, -76], [-46, -94], [-15, -99]], { fill: PAPER });
-  scribble([[-9, -97], [0, -82], [9, -97]], { width: 2.4 });
-  write(FACES[dummy.id], 0, -56, 44, INK, { font: 'Georgia, "Times New Roman", serif' });
-  // 자루로 만든 머리
-  oval(0, -115, 19, 18, { fill: PAPER });
-  scribble([[-15, -128], [-22, -137], [-9, -132], [-5, -142], [2, -132], [11, -140], [12, -129], [21, -132]], { width: 2.4 });
-  for (const side of [-1, 1]) {                    // 맞으면 눈이 X가 돼요
-    if (dummy.sway > .25) { scribble([[side * 7 - 3, -120], [side * 7 + 3, -114]], { width: 2 }); scribble([[side * 7 + 3, -120], [side * 7 - 3, -114]], { width: 2 }); }
-    else { pen.fillStyle = INK; pen.beginPath(); pen.arc(side * 7, -117, 2.6, 0, 7); pen.fill(); }
-  }
-  scribble([[-8, -107], [-4, -105], [0, -108], [4, -105], [8, -107]], { width: 2, rough: .6 });
-  pen.restore();
-}
-
-// 문장의 길을 따라 점을 찍어요. from과 to는 출발점에서 떨어진 거리예요
-function tracePath(bullet, from, to, gap, dot) {
-  for (let d = Math.max(0, from); d < to; d += gap) {
-    const spot = { ...bullet, d }; stepBullet(spot, 0);
-    if (spot.blocked) break;
-    dot(spot.x, spot.y, d);
-  }
-}
-function drawBullet(b) {
-  tracePath(b, b.d - 130, b.d - b.radius, 9, (x, y) => { pen.fillStyle = BLUE + '66'; pen.beginPath(); pen.arc(x, y, 2.6, 0, 7); pen.fill(); });
-  const ahead = { ...b }; stepBullet(ahead, .01);
-  const tilt = Math.atan2(ahead.y - b.y, ahead.x - b.x);
-  pen.save(); pen.translate(b.x, b.y); pen.rotate(Math.cos(tilt) < 0 ? tilt + Math.PI : tilt);
-  const word = b.sentence.주어, size = b.radius * 2.6 / Math.sqrt(word.length);
-  pen.strokeStyle = PAPER; pen.lineWidth = 9; pen.lineJoin = 'round';
-  pen.font = `700 ${size}px Gaegu, "Nanum Pen Script", "Malgun Gothic", sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle';
-  pen.strokeText(word, 0, 0);
-  write(word, 0, 0, size, BLUE);
-  pen.restore();
-}
-
-function drawPaper(w, h, gap) {
-  pen.fillStyle = PAPER; pen.fillRect(0, 0, w, h);
-  pen.strokeStyle = LINE; pen.lineWidth = 2;
-  for (let y = gap * 1.6; y < h; y += gap) { pen.beginPath(); pen.moveTo(0, y); pen.lineTo(w, y); pen.stroke(); }
-}
-// 까맣게 칠한 바닥. 펜이 덜 칠해진 자국을 남겨요
-function drawGround(y, w, h) {
-  startDoodle(40);
-  scribble([[-20, y], [w + 20, y], [w + 20, h + 20], [-20, h + 20], [-20, y]], { fill: INK, width: 5, rough: 2 });
-  for (let x = -40; x < w; x += 46) scribble([[x + shake() * 14, h], [x + 40 + shake() * 14, y + 12]], { color: '#fdfdfb2e', width: 2 });
-}
-// 멀리 보이는 이과대는 연필로 흐리게 그려요
-function drawCampus(x, y, s) {
-  startDoodle(50);
-  pen.save(); pen.translate(x, y); pen.scale(s, s);
-  const soft = { color: PENCIL, width: 2.6 };
-  box(0, -400, 560, 400, soft); box(180, -470, 200, 70, soft);
-  write('이과대', 280, -434, 48, '#b5b9c4');
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) if (r < 3 || c < 2 || c > 3) box(34 + c * 86, -368 + r * 90, 56, 52, soft);
-  box(222, -92, 116, 92, soft); scribble([[280, -92], [280, 0]], soft);
-  oval(-120, -400, 60, 24, soft); oval(-120, -400, 60, 24, { ...soft }); pen.save(); pen.translate(-120, -400); pen.rotate(1.05); oval(0, 0, 60, 24, soft); pen.rotate(1.05); oval(0, 0, 60, 24, soft); pen.restore(); oval(-120, -400, 7, 7, { ...soft, fill: PENCIL });
-  pen.restore();
-}
-
-/* ==== 5. 시험장: 배경은 세 장을 미리 그려 두고 번갈아 보여줘요 ==== */
-let layers = [];
-function drawRoomBack() {
-  drawPaper(ROOM.w, ROOM.h, 44);
-  drawCampus(560, 610, 1);
-  startDoodle(60);
-  for (const r of ROOM.rulers) {                   // 발판은 플라스틱 자예요
-    box(r.x, r.y, r.w, RULER_H, { fill: PAPER, width: 3.6 });
-    for (let x = 12, i = 0; x < r.w - 6; x += 12, i++) scribble([[r.x + x, r.y + 2], [r.x + x, r.y + (i % 5 ? 7 : 13)]], { width: 1.8, rough: .4 });
-    for (let x = 6; x < r.w - 14; x += 13) scribble([[r.x + x + 10, r.y + 21], [r.x + x, r.y + 33]], { color: '#9a9da7', width: 1.8 });
-  }
-  const { x, y, w, h } = ROOM.books;
-  box(x - 3, y + h / 2, w + 6, h / 2, { fill: PAPER, width: 3.6 }); box(x + 2, y, w - 5, h / 2, { fill: PAPER, width: 3.6 });
-  write('기하', x + w / 2, y + h / 4 + 2, 25); write('미적분', x + w / 2, y + h * 3 / 4 + 2, 25);
-  drawGround(ROOM.ground, ROOM.w, ROOM.h);
-  if (!touch) [['A, D 걷기', 170], ['Space 점프', 440], ['Shift, S 구르기', 740], ['마우스로 발사', 1050]].forEach(([text, tx]) => write(text, tx, 666, 36, PAPER));
-  pen.fillStyle = PAPER; pen.fillRect(560, 462, 270, 40);
-  write('책 뒤는 어떻게 맞힐까요?', 695, 482, 28, '#5c606b');
-}
-function fit(canvas, w, h) {
-  const scale = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale)); canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
-  return [canvas.width / w, canvas.height / h];
-}
-function buildLayers() {
-  const [sx, sy] = fit($('room'), ROOM.w, ROOM.h);
-  layers = [0, 1, 2].map(n => {
-    const c = document.createElement('canvas'); c.width = $('room').width; c.height = $('room').height;
-    pen = c.getContext('2d'); pen.scale(sx, sy); frame = n; drawRoomBack();
-    return c;
-  });
-}
-
-/* ==== 6. 게임 상태와 한 장면 진행하기 ==== */
-let sentence = { 주어: '별', 부사어: '곧장', 목적어: null, 서술어: '찌르다', 어미: '-다', ...load('munkwa-sentence') };
-let hero = newPlayer(), dummies = newDummies(), bullets = [], marks = [], reload = 0;
-const keys = {}, mouse = { x: 900, y: 500, down: false }, stick = { angle: -.15 };
-const HAND = 40;
-
-const aimAngle = () => touch ? stick.angle : Math.atan2(mouse.y - (hero.y - HAND), mouse.x - hero.x);
-const readyBullet = () => newBullet(sentence, hero.x + Math.cos(aimAngle()) * 30, hero.y - HAND + Math.sin(aimAngle()) * 30, aimAngle());
-
-function update(dt) {
-  stepPlayer(hero, keys, dt);
-  if (hero.roll <= 0 && !keys.left && !keys.right) hero.face = Math.cos(aimAngle()) < 0 ? -1 : 1;
-  reload -= dt;
-  if (mouse.down && reload <= 0 && hero.roll <= 0) { bullets.push(readyBullet()); reload = sentenceStats(sentence).interval; }
-
-  for (const b of bullets) {
-    stepBullet(b, dt);
-    const hits = hitTargets(b, dummies);
-    const burst = VERBS[b.sentence.서술어].splash;
-    if (hits) marks.push({ x: b.x, y: b.y, word: burst ? '펑!' : '콕!', burst, age: 0 });
-    else if (b.blocked) marks.push({ x: b.x, y: b.y, word: '툭', burst: 0, age: 0 });
-    for (const { dummy, damage } of hits || []) {
-      dummy.sway = NOUNS[b.sentence.주어].sway;
-      marks.push({ x: dummy.x, y: dummy.y - 158, number: Math.round(damage * 10) / 10, age: 0 });
-    }
-  }
-  bullets = bullets.filter(b => b.alive);
-  for (const d of dummies) d.sway = Math.max(0, (d.sway || 0) - dt * 2.2);
-  for (const m of marks) m.age += dt;
-  marks = marks.filter(m => m.age < (m.number ? .9 : .4));
-}
-
-function drawMark(m) {
-  startDoodle(70);
-  if (m.number) {                                   // 빨간 펜으로 적는 피해 숫자
-    const y = m.y - m.age * 60;
-    pen.globalAlpha = Math.min(1, (0.9 - m.age) * 4);
-    write(m.number, m.x, y, 46, RED); scribble([[m.x - 28, y + 24], [m.x + 28, y + 21]], { color: RED, width: 4 });
-    pen.globalAlpha = 1; return;
-  }
-  const r = m.burst ? m.burst * Math.min(1, .45 + m.age * 5) : 22;
-  const points = m.burst ? 13 : 8;
-  scribble(Array.from({ length: points * 2 + 1 }, (_, i) => {
-    const a = i / points * Math.PI, far = i % 2 ? .62 : 1;
-    return [m.x + Math.cos(a) * r * far, m.y + Math.sin(a) * r * far];
-  }), { width: m.burst ? 4 : 3, rough: 3 });
-  write(m.word, m.x, m.y - (m.burst ? 0 : 42), m.burst ? 62 : 38);
-}
-
-function drawRoom(time) {
-  const canvas = $('room');
-  pen = canvas.getContext('2d');
-  pen.setTransform(1, 0, 0, 1, 0, 0); pen.drawImage(layers[frame], 0, 0);
-  pen.setTransform(canvas.width / ROOM.w, 0, 0, canvas.height / ROOM.h, 0, 0);
-  for (const d of dummies) drawDummy(d, time);
-  if (hero.roll <= 0) tracePath(readyBullet(), 34, 430, 17, (x, y, d) => {    // 조준선은 부사어의 길을 미리 보여줘요
-    pen.fillStyle = `rgba(29, 78, 216, ${.55 * (1 - d / 470)})`; pen.beginPath(); pen.arc(x, y, 3, 0, 7); pen.fill();
-  });
-  drawHero(hero, aimAngle(), time);
-  bullets.forEach(drawBullet);
-  marks.forEach(drawMark);
-}
-
-/* ==== 7. 첫 화면 그림 ==== */
-function drawPoster(time) {
-  const canvas = $('poster'), scale = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
-  if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) fit(canvas, w, h);
-  pen = canvas.getContext('2d'); pen.setTransform(scale, 0, 0, scale, 0, 0);
-  drawPaper(w, h, 38);
-  const low = h < 500;                              // 휴대폰 가로 화면이면 그림을 작게 그려요
-  const ground = h - (low ? 40 : 74), s = Math.min(w / 560, h / (low ? 700 : 520), 2.1);
-  drawCampus(w - 400 * s, ground, .62 * s);
-  drawGround(ground, w, h);
-  drawDummy({ id: 1, x: w - 90 * s, y: ground + 4, sway: 0 }, time, 1.5 * s);
-  const x = 78 * s, y = ground - 62 * s, far = w - 90 * s - 40 * s - x - 80 * s;
-  const word = (text, k, size) => {
-    const d = 80 * s + far * ((time * .12 + k) % 1), lift = -Math.sin(d / (150 * s) * Math.PI * 2) * 24 * s;
-    pen.save(); pen.translate(x + d, y + lift); pen.rotate(-Math.cos(d / (150 * s) * Math.PI * 2) * .35);
-    write(text, 0, 0, size * s, BLUE); pen.restore();
-  };
-  for (let d = 74 * s; d < far + 80 * s; d += 11) { pen.fillStyle = BLUE + '55'; pen.beginPath(); pen.arc(x + d, y - Math.sin(d / (150 * s) * Math.PI * 2) * 24 * s, 2.4, 0, 7); pen.fill(); }
-  word('별', .1, 46); word('파도', .43, 50); word('별', .76, 46);
-  drawHero({ x, y: ground + 2, face: 1, roll: 0, walking: false, onGround: true }, -.12, time, 1.9 * s);
-}
-
-/* ==== 8. 책상: 카드를 눌러 칸을 채워요 ==== */
-const CARDS = [
-  { slot: '주어', value: '별', info: '피해 10. 작고 빨라요.' },
-  { slot: '주어', value: '파도', info: '피해 14. 크고 느려요.' },
-  { slot: '부사어', value: '곧장', info: '똑바로 날아가요.' },
-  { slot: '부사어', value: '출렁출렁', info: '물결치며 날아가요.' },
-  { slot: '목적어', value: '적', info: '노릴 대상을 정해요.' },
-  { slot: '서술어', value: '찌르다', info: '하나에게 피해 1.5배예요.' },
-  { slot: '서술어', value: '터지다', info: '주변까지 피해 0.9배예요.' },
-  { slot: '어미', value: '-다', info: '문장을 끝맺어요.' },
-];
-const SLOT_NAMES = { 주어: '주어', 부사어: '부사어', 목적어: '목적어', 서술어: '서술어', 어미: '종결 어미' };
-// 칸에 보일 글자: 조사와 어미를 붙여서 보여줘요
-const SHOW = { 주어: v => josa(v, '이/가'), 부사어: v => v, 목적어: v => josa(v, '을/를'), 서술어: v => v.slice(0, -1) + '-', 어미: v => v };
-const number = n => String(Math.round(n * 10) / 10);
-
-function putCard(slot, value) {
-  sentence[slot] = sentence[slot] === value ? null : value;     // 같은 카드를 다시 누르면 빠져요
-  save('munkwa-sentence', sentence);
-  showDesk();
-}
-function showDesk() {
-  const problems = checkSentence(sentence), verb = VERBS[sentence.서술어];
-  for (const [slot, name] of Object.entries(SLOT_NAMES)) {
-    const button = $('slot-' + slot), value = sentence[slot], wrong = problems.some(p => p.slot === slot);
-    const unused = slot === '목적어' && verb && !verb.needsObject;
-    button.textContent = value ? SHOW[slot](value) : slot === '부사어' ? '없어도 돼요' : unused ? '안 써요' : '빈칸';
-    button.className = [!value && 'empty', !value && unused && 'closed', wrong && 'wrong'].filter(Boolean).join(' ');
-    button.disabled = !value;
-    button.setAttribute('aria-label', value ? `${name} ${button.textContent} 빼기` : `${name} ${button.textContent}`);
-  }
-  for (const card of CARDS) $('card-' + card.value).setAttribute('aria-pressed', sentence[card.slot] === card.value);
-  $('message').textContent = problems.length ? problems[0].text : sentenceText(sentence);
-  $('message').className = problems.length ? 'bad' : '';
-  $('go-room').disabled = problems.length > 0;
-  if (problems.length) { $('preview').textContent = '문법에 맞으면 발사할 수 있어요.'; return; }
-  const { damage, interval, dps } = sentenceStats(sentence);
-  $('preview').textContent = `한 번에 피해 ${number(damage)}, ${number(interval)}초마다 발사해요. 초당 피해는 ${number(dps)}이에요.`;
-}
-$('slots').innerHTML = Object.entries(SLOT_NAMES).map(([slot, name]) => `<div class="slot"><button id="slot-${slot}"></button>${name}</div>`).join('');
-$('cards').innerHTML = CARDS.map(c => `<button class="card" id="card-${c.value}"><b>${c.value}</b><span>${c.slot === '어미' ? '종결 어미' : c.slot}</span><span>${c.info}</span></button>`).join('');
-for (const slot in SLOT_NAMES) $('slot-' + slot).onclick = () => putCard(slot, sentence[slot]);
-for (const card of CARDS) $('card-' + card.value).onclick = () => putCard(card.slot, card.value);
-
-/* ==== 9. 화면 바꾸기 ==== */
-let screen = 'title';
-function show(name) {
-  screen = name;
-  for (const id of ['title', 'desk', 'play']) $(id).hidden = id !== name;
-  letGo();
-  layout();
-  if (name === 'desk') { showDesk(); $('desk-title').scrollIntoView({ block: 'nearest' }); }
-  if (name === 'play') {
-    const words = [['주어', SHOW.주어(sentence.주어)], ['부사어', sentence.부사어], ['목적어', sentence.목적어 && SHOW.목적어(sentence.목적어)], ['서술어', VERBS[sentence.서술어].forms[sentence.어미]]];
-    $('now').innerHTML = words.filter(([, word]) => word).map(([slot, word]) => `<div><b>${word}</b>${slot}</div>`).join('');
-    const { interval, dps } = sentenceStats(sentence);
-    $('stats').textContent = `초당 피해 ${number(dps)}, ${number(interval)}초마다 발사`;
-    buildLayers(); $('room').focus();
-  }
-}
-$('start').onclick = $('open-desk').onclick = () => show('desk');
-$('go-room').onclick = () => show('play');
-
-// 공지: 내용을 새로 쓸 때 날짜를 바꾸면 다시 한 번 떠요
-const NOTICE = '2026-12-27-휴대폰';
-$('notice').hidden = load('munkwa-notice') === NOTICE;
-$('close-notice').onclick = () => { save('munkwa-notice', NOTICE); $('notice').hidden = true; };
-
-/* ==== 10. 키보드와 마우스 ==== */
-// 글자가 아니라 키의 위치(code)를 보니까 한글 입력 상태여도 움직여요
-const KEYS = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyW: 'jump', ArrowUp: 'jump', ShiftLeft: 'roll', ShiftRight: 'roll', KeyS: 'roll', ArrowDown: 'roll' };
-addEventListener('keydown', e => {
-  if (e.code === 'KeyE' && !e.repeat) {
-    if (screen === 'play') show('desk');
-    else if (screen === 'desk' && !checkSentence(sentence).length) show('play');
-    return;
-  }
-  if (screen !== 'play' || !KEYS[e.code]) return;
-  e.preventDefault(); keys[KEYS[e.code]] = true;
-});
-addEventListener('keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = false; });
-addEventListener('blur', letGo);
-const point = e => { const r = $('room').getBoundingClientRect(); mouse.x = (e.clientX - r.left) / r.width * ROOM.w; mouse.y = (e.clientY - r.top) / r.height * ROOM.h; };
-if (!touch) {
-  $('room').addEventListener('pointerdown', e => { point(e); if (e.button === 0) mouse.down = true; });
-  addEventListener('pointermove', e => { if (screen === 'play') point(e); });
-  addEventListener('pointerup', () => { mouse.down = false; });
-}
-addEventListener('resize', () => { layout(); if (screen === 'play') buildLayers(); });
-
-/* ==== 11. 휴대폰: 화면 버튼과 조준 스틱 ==== */
-let turned = false;                                 // 회전이 잠겨서 화면을 직접 돌렸는지
-function layout() {
-  const portrait = innerHeight > innerWidth, turnNow = turned && portrait;
-  document.body.classList.toggle('touch', touch);
-  document.body.classList.toggle('turned', turnNow);
-  document.body.classList.toggle('phone', touch && (turnNow ? innerWidth : innerHeight) < 500);
-  $('rotate').hidden = !(touch && screen === 'play' && portrait && !turned);
-}
-// 누르고 있던 것을 모두 놓아요
-function letGo() {
-  for (const key in keys) keys[key] = false;
-  mouse.down = false;
-  for (const el of document.querySelectorAll('#controls .on')) el.classList.remove('on');
-  $('stick').firstElementChild.style.transform = '';
-}
-// 손가락마다 따로 움직임을 받아서, 여러 버튼을 한꺼번에 누를 수 있어요
-function hold(el, press, release) {
-  let finger = null;
-  const move = e => {
-    if (e.pointerId !== finger) return;
-    const r = el.getBoundingClientRect();
-    press(...turnBack(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, document.body.classList.contains('turned')));
-  };
-  el.addEventListener('pointerdown', e => { if (finger !== null) return; finger = e.pointerId; el.setPointerCapture(finger); move(e); });
-  el.addEventListener('pointermove', move);
-  const end = e => { if (e.pointerId === finger) { finger = null; release(); } };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-}
-const [leftHalf, rightHalf] = $('walk').children;
-const walk = (left, right) => { keys.left = left; keys.right = right; leftHalf.classList.toggle('on', left); rightHalf.classList.toggle('on', right); };
-hold($('walk'), dx => walk(dx < 0, dx >= 0), () => walk(false, false));
-for (const name of ['jump', 'roll']) {
-  const push = on => { keys[name] = on; $(name).classList.toggle('on', on); };
-  hold($(name), () => push(true), () => push(false));
-}
-hold($('stick'), (dx, dy) => {
-  stick.angle = stickAngle(dx, dy, stick.angle); mouse.down = true;
-  const far = Math.min(1, 30 / (Math.hypot(dx, dy) || 1));
-  $('stick').classList.add('on'); $('stick').firstElementChild.style.transform = `translate(${dx * far}px, ${dy * far}px)`;
-}, () => { mouse.down = false; $('stick').classList.remove('on'); $('stick').firstElementChild.style.transform = ''; });
-// 플레이 중에는 확대, 밀기, 길게 눌러 선택하기를 막아요
-$('play').addEventListener('touchstart', e => { if (!e.target.closest('#open-desk')) e.preventDefault(); }, { passive: false });
-$('play').addEventListener('contextmenu', e => { if (touch) e.preventDefault(); });
-$('turn').onclick = () => { turned = true; layout(); buildLayers(); };
-layout();
-
-/* ==== 12. 1초에 60번 정도 다시 그리기 ==== */
-let last = 0;
-function loop(ms) {
-  const time = ms / 1000, dt = Math.min(time - last, 1 / 30);
-  last = time;
-  const nowFrame = calm ? 0 : Math.floor(time * 6) % 3;
-  frame = nowFrame;
-  if (screen === 'play' && $('rotate').hidden) { update(dt); drawRoom(time); }
-  if (screen === 'title') drawPoster(calm ? 0 : time);
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-// 손글씨 글꼴이 도착하면 배경의 글자도 다시 그려요
-document.fonts.load('700 40px Gaegu', '이과대기하미적분걷기점프구르마우스로발사별파도콕펑툭책뒤는어떻게맞힐까요').then(() => { if (screen === 'play') buildLayers(); }).catch(() => {});
-}
-</script>
+<script src="js/rules.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>
