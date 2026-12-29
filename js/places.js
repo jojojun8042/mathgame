@@ -90,6 +90,15 @@ const gateList = doors => PLACES.map((p, i) => ({
   text: i === 0 ? `처음 카드 ${START_CARDS.length}장으로 시작해요.` : doors[i] ? `카드 ${doors[i].owned.length}장으로 시작해요.` : `${PLACES[i - 1].name}을 깨면 열려요.`,
 }));
 
+// 반작용 졸병에게 앞에서도 통하는 문장인지. 피동문은 날아가지 않아서 통하는데, '-면'은 앞 절이 먼저 맞아야 해서 안 통해요
+const passesMirror = s => s.main.태 === '피동' && s.main.목적어 !== '시간' && s.link !== '-면' && !LINKS[s.link]?.verb;
+// 물리관 준비: 그런 문장이 없으면, 가진 문장을 피동문으로 바꿔서 문장 2에 넣어요
+function withPassive(sentences) {
+  if (sentences.some(passesMirror)) return sentences;
+  const example = sentence(clause({ 주어: '별', 부사어: '곧장', 목적어: '적', 서술어: '찌르다' }));
+  return [sentences[0], [sentences[1], sentences[0], example].map(s => putWord(s, 'main', '태', '피동')).find(s => !checkSentence(s).length && passesMirror(s))];
+}
+
 // 이 방에 나올 적: [[종류, 몇 명], …]
 function foesIn(stage) {
   const list = STAGES[stage].waves.flat().map(w => w[0]);

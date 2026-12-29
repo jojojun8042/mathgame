@@ -90,3 +90,24 @@ test('반작용 졸병의 판은 앞에만 있어서 뒤에서 날아온 탄알�
 test('바닥에 서서 똑바로 쏴도 모든 부사어의 글자가 땅에 걸리지 않고 멀리 간다', () => {
   for (const 부사어 of ['곧장', '출렁출렁', '빙글빙글', '오락가락']) { const [b] = R.newVolley(S({ ...star, 부사어 }), 120, 610 - 40, { angle: 0, x: 900, y: 570 }, () => .5); let far = 0; for (let i = 0; i < 200 && b.alive; i++) { R.stepBullet(b, DT, flat()); far = Math.max(far, b.x); } assert.equal(b.blocked, null, 부사어); assert.ok(far > 600, `${부사어} ${far}`); }
 });
+test('반작용 졸병은 돌아서는 데 0.6초가 걸리고, 그동안 제자리에 선다', () => {
+  const e = Object.assign(R.newEnemy('mirror', 700), { face: -1 }), hero = Object.assign(R.newHero(), { x: 850 }), step = (list, t) => { for (let i = 0; i < Math.round(t / DT); i++) R.stepEnemies(list, hero, DT, flat(), [], () => .5); };
+  step([e], .5); eq(e.face, -1); near(e.x, 700, .5); step([e], .2); eq(e.face, 1); step([e], .5); assert.ok(e.x > 720);
+  hero.x = 500; step([e], .4); hero.x = 1000; step([e], .1); hero.x = 500; step([e], .4); eq(e.face, 1);          // 앞으로 돌아오면 처음부터 다시 세요
+  const plus = Object.assign(R.newEnemy('plus', 700), { face: -1 }); hero.x = 850; step([plus], .05); eq(plus.face, 1);
+});
+test('되돌아온 글자는 5만 다치게 한다', () => {
+  const shots = []; shoot(S(star), [foe('mirror', 700, 610, { face: -1 })], { shots }); eq(shots.length, 1);
+  const p = R.newHero(); Object.assign(p, { x: shots[0].x, hp: 100 }); eq(R.hurtHero(p, [], [Object.assign(shots[0], { y: 570 })], flat()), 5);
+});
+test('반작용 졸병에게 앞에서도 통하는 문장을 알아본다', () => {
+  eq(R.passesMirror(S(star)), false); eq(R.passesMirror(S({ ...star, 태: '피동' })), true); eq(R.passesMirror(S({ ...star, 태: '사동' })), false); eq(R.passesMirror(S({ ...star, 목적어: '시간', 태: '피동' })), false);
+  for (const link of ['-고', '-는', '-지만', '-면', '-아서', '-기', '-게']) { const s = S({ ...star, 태: '피동' }, { link, first: star }); eq(R.passesMirror(s), shoot(s, [foe('mirror', 700)]).total > 0, link); }
+});
+test('물리관 준비: 피동문이 없으면 가진 문장으로 문장 2를 피동문으로 만든다', () => {
+  const say = list => list.map(R.sentenceText), freeze = { 관형어: '거대한', 주어: '파도', 부사어: '곧장', 목적어: '적', 서술어: '얼리다' };
+  eq(say(R.withPassive([S(star), S(pop)])), ['별이 곧장 적을 찌른다.', '적이 별에 곧장 찔린다.']);
+  eq(say(R.withPassive([S(star), S(freeze)])), ['별이 곧장 적을 찌른다.', '적이 거대한 파도에 곧장 얼려진다.']);
+  eq(say(R.withPassive([S(pop), S(pop)])), ['별이 곧장 터진다.', '적이 별에 곧장 찔린다.']);
+  const mine = [S({ ...star, 태: '피동' }), S(pop)]; eq(R.withPassive(mine), mine);
+});

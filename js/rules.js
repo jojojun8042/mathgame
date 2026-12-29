@@ -183,8 +183,8 @@ const RULES = {
   shell: (e, b) => b.volley.deep ? 1.1 : .3,                                    // 안긴 절만 속까지 닿아요
   era: (e, b) => b.volley.tense === e.era ? 1.2 : .2,                           // 같은 시제
 };
-// 탄알을 되돌려 보내요: 같은 글자가 적의 탄알이 돼요
-const reflect = (b, shots) => shots.push({ x: b.x, y: b.y, vx: -Math.cos(b.angle) * 330, vy: -Math.sin(b.angle) * 330 - 40, word: b.word, alive: true });
+// 탄알을 되돌려 보내요: 같은 글자가 적의 탄알이 돼요. hurt는 주인공이 다치는 양이에요 (다른 탄알은 10)
+const reflect = (b, shots) => shots.push({ x: b.x, y: b.y, vx: -Math.cos(b.angle) * 330, vy: -Math.sin(b.angle) * 330 - 40, word: b.word, hurt: 5, alive: true });
 
 // 절 하나의 효과를 적 하나에게 줘요. 맞은 기록을 log에 적어요
 function affect(c, times, b, e, log) {
@@ -253,7 +253,7 @@ const KINDS = {
   plus:    { name: '덧셈 졸병', hint: "둘이 닿으면 합쳐져요. 주어를 '파도'로 바꿔서 떨어뜨리세요.", hp: 40, half: 30, h: 80, speed: 95 },
   root:    { name: '제곱근 졸병', hint: "센 한 발을 제곱근으로 줄여요. '수많은'으로 여러 발을 쏘세요.", hp: 20, half: 28, h: 96, speed: 80, rule: 'root' },
   abs:     { name: '절댓값 방패병', hint: "옆에서 오는 글자를 막아요. '방패'로 부수거나 '우수수'로 위에서 쏘세요.", hp: 50, half: 44, h: 104, speed: 60, shield: true },
-  mirror:  { name: '반작용 졸병', hint: '앞에서 날아온 글자를 되돌려 보내요. 피동문을 쓰거나 뒤에서 쏘세요.', hp: 36, half: 32, h: 92, speed: 70, rule: 'mirror' },
+  mirror:  { name: '반작용 졸병', hint: '앞에서 날아온 글자를 되돌려 보내요. 피동문을 쓰거나, 굴러서 뒤로 간 다음 쏘세요.', hp: 36, half: 32, h: 92, speed: 70, rule: 'mirror', turnTime: .6 },
   flask:   { name: '산염기 졸병', hint: "'뜨거운' 절과 '얼리다' 절을 이어서 함께 맞히세요.", hp: 44, half: 32, h: 92, speed: 62, rule: 'acid' },
   cell:    { name: '세포', hint: '그냥 쓰러뜨리면 둘로 나뉘어요. 안은문장으로 핵까지 맞히세요.', hp: 44, half: 38, h: 72, speed: 85 },
   layer:   { name: '지층 졸병', hint: '머리 위에 적힌 시대와 같은 시제의 문장이 통해요.', hp: 44, half: 36, h: 72, speed: 74, rule: 'era' },
@@ -269,7 +269,7 @@ let nextId = 1;
 // level은 몇 번째 장소인지예요. 뒤로 갈수록 졸병이 튼튼해져요
 function newEnemy(type, x, y = 610, level = 0) {
   const kind = KINDS[type], hp = kind.boss ? kind.hp : kind.hp * (1 + level * .3);
-  return { id: nextId++, type, x, y, vy: 0, onGround: true, face: -1, ...kind, hp, maxHp: hp, slow: 0, blind: 0, ally: 0, frozen: 0, hot: 0, cold: 0, burn: null, pushed: 0, sway: 0, cool: 1.4, phase: 'rest', clock: 1.2, calls: 0, gone: false };
+  return { id: nextId++, type, x, y, vy: 0, onGround: true, face: -1, ...kind, hp, maxHp: hp, slow: 0, blind: 0, ally: 0, frozen: 0, hot: 0, cold: 0, burn: null, pushed: 0, sway: 0, cool: 1.4, turning: 0, phase: 'rest', clock: 1.2, calls: 0, gone: false };
 }
 // 서 있는 층의 시대. 판이 갈라졌으면 판마다, 아니면 높이마다 달라요
 function eraAt(e, room) {
@@ -303,7 +303,10 @@ function stepEnemies(enemies, hero, dt, room, shots, rnd) {
       dir = Math.sign(dx);
       if (shy) { e.face = dir || 1; dir = far < 300 ? -dir : far > 560 ? dir : 0; }                  // 멀리서 쏘는 적은 거리를 둬요
       else if (far < 24) dir = above < -60 ? e.face : 0;                        // 바로 아래에 있으면 가던 쪽으로 걸어 내려가요
-      if (!shy) e.face = dir || e.face;
+      if (!shy && dir && dir !== e.face) {
+        e.turning += dt;                                                        // 판이 무거운 반작용 졸병은 천천히 돌아서요. 그동안 등이 비어요
+        if (e.turning >= (e.turnTime || 0)) { e.face = dir; e.turning = 0; } else dir = 0;
+      } else if (dir) e.turning = 0;
       e.cool -= dt;
       if (shy && e.cool <= 0) {
         e.cool = 2.2 + rnd() * .6;
@@ -350,7 +353,7 @@ function hurtHero(p, enemies, shots, room) {
   const top = topOf(p), bottom = bottomOf(p), near = (x, y, pad) => Math.abs(x - p.x) < HERO.half + pad && y > top - pad && y < bottom + pad;
   let damage = 0;
   const shot = shots.find(s => s.alive && near(s.x, s.y, s.wide || 10));
-  if (shot) { shot.alive = false; damage = 10; }
+  if (shot) { shot.alive = false; damage = shot.hurt || 10; }
   for (const e of enemies) {
     if (!canHit(e) || e.ally > 0 || e.wait > 0 || e.frozen > 0 || e.type === 'dummy') continue;
     if (Math.abs(e.x - p.x) < e.half * .8 + HERO.half && bottom > topOf(e) && top < bottomOf(e)) damage = 20;

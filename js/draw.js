@@ -222,7 +222,7 @@ function drawEnemy(e, time) {
   if (e.gone || e.type === 'dummy' || e.wait > 0) return;
   const top = e.flip ? bottomOf(e) + 16 : topOf(e) - 16, next = e.flip ? 22 : -18;
   if (!e.boss && e.hp < e.maxHp) { box(e.x - 26, top, 52, 7, { fill: PAPER, width: 2, rough: .5 }); pen.fillStyle = RED; pen.fillRect(e.x - 25, top + 1, 50 * Math.max(0, e.hp / e.maxHp), 5); }
-  const state = e.frozen > 0 ? '왜?' : e.ally > 0 ? `${josa(e.allyAs, '이/가')} 됐다` : e.slow > 0 ? '덜덜' : e.blind > 0 ? '번쩍' : e.burn ? '앗 뜨거' : e.era || '';
+  const state = e.frozen > 0 ? '왜?' : e.ally > 0 ? `${josa(e.allyAs, '이/가')} 됐다` : e.slow > 0 ? '덜덜' : e.blind > 0 ? '번쩍' : e.burn ? '앗 뜨거' : e.turning > 0 ? '어?' : e.era || '';
   if (state) write(state, e.x, top + next, 26, state === '앗 뜨거' ? RED : BLUE, { halo: 6 });
 }
 const drawShot = s => write(s.word || '√', s.x, s.y, s.slowed ? 28 : Math.max(34, (s.wide || 10) * 2.2), s.slowed ? GRAY : RED, { font: /[가-힣]/.test(s.word) ? HAND : MATH, halo: 7 });

@@ -43,8 +43,15 @@ function startRun(major, from = 0) {
   cashIn(); save('major', major);
   run = { stage: from * 6, from, done: 0, major, best: null, lastBest: null, translated: false };
   kit = { owned: door?.owned || [...START_CARDS], sentences: door?.sentences || firstSentences(), active: 0, fresh: [] };
+  readyPassive();
   hero = newHero();
   openDesk();
+}
+// 물리관에서는 피동문이 꼭 필요해서, 없으면 문장 2에 만들어 두고 그 문장부터 보여줘요. 만들었으면 true예요
+function readyPassive() {
+  if (placeAt(run.stage) !== 1 || kit.sentences.some(passesMirror)) return false;
+  kit.sentences = withPassive(kit.sentences); kit.active = 1;
+  return true;
 }
 function continueRun() {
   const old = load('run', null);
@@ -104,12 +111,14 @@ function arrive() {
   hero.hp = 100;                                                                  // 새 장소에서는 체력을 모두 채우고 시작해요
   const next = place(), gifts = next.gives.filter(id => !kit.owned.includes(id));
   kit.owned.push(...gifts); kit.fresh = gifts;
+  const made = readyPassive();
   openDoor(); keepRun();
   $('arrive-title').textContent = `${next.name}에 도착했어요`;
   $('arrive-unit').textContent = `이곳에서 배우는 문법: ${next.unit}`;
   $('arrive-text').textContent = next.lesson;
   $('gifts').innerHTML = gifts.map(id => `<div class="card"><b>${id}</b><span>${cardOf(id).info}</span></div>`).join('');
   $('gifts-title').hidden = !gifts.length;
+  $('gifts-title').textContent = '교수에게서 문법 카드를 받았어요. 체력도 모두 채웠어요.' + (made ? ' 문장 2는 피동문으로 바꿔 두었어요.' : '');
   show('arrive'); sound('win');
 }
 $('arrive-go').onclick = () => { sound('page'); openDesk(); };
@@ -209,7 +218,9 @@ function slotHtml(part, slot, problems) {
   const size = slot === '부사어' ? ' wide' : slot === '어미' ? ' small' : '';
   return `<div class="slot${size}"><button data-part="${part}" data-slot="${slot}" class="${[!value && 'empty', wrong && 'wrong', here && 'here'].filter(Boolean).join(' ')}" aria-pressed="${here}">${text}</button>${slotName(slot)}</div>`;
 }
+let warned = false;     // 안 통하는 문장으로 가려고 한다고 이미 알려줬는지
 function showDesk() {
+  warned = false;
   const s = deskSentence(), problems = checkSentence(s), fixed = LINKS[s.link]?.verb;
   // 카드가 있거나, 서술어가 필요로 하거나, 이미 채워진 칸만 보여줘요
   const slotsOf = c => PARTS.filter(p => c[p] || ['주어', '서술어'].includes(p) || (['관형어', '부사어'].includes(p) && owns(KIND_OF[p])) || (VERBS[c.서술어]?.needs || []).includes(p));
@@ -450,7 +461,12 @@ const press = (id, action) => { $(id).onclick = () => { readySound(); action(); 
 press('start', startGame); press('continue', continueRun); press('practice', startPractice); press('again', openMajors);
 press('close-gate', openMajors); press('again-here', () => startRun(run.major, placeAt(run.stage)));
 for (const id of ['home', 'close-book', 'leave-desk', 'close-major']) press(id, () => show('title'));
-press('go-room', enterRoom); press('open-desk', openDesk);
+press('go-room', () => {
+  // 두 문장이 모두 되돌아오면 한 번 알려줘요. 다시 누르면 그대로 들어가요
+  if (!run || warned || !kit.owned.includes('피동') || kit.sentences.some(passesMirror) || !foesIn(run.stage).some(([kind]) => kind === 'mirror')) return enterRoom();
+  warned = true; sound('swap');
+  $('preview').textContent = '두 문장 모두 반작용 졸병 앞에서는 되돌아와요. 피동문을 하나 만들어 보세요.'; $('go-room').textContent = '그래도 가기';
+}); press('open-desk', openDesk);
 press('pause', () => setPaused(true)); press('resume', () => setPaused(false)); press('quit', () => { setPaused(false); show('title'); });
 press('retry', () => { setPaused(false); continueRun(); });                      // 저장해 둔 책상으로 돌아가요
 press('pc-skill', useSkill); press('pc-call', shoutCall);
@@ -470,7 +486,7 @@ for (const id of ['open-settings', 'pause-settings']) press(id, () => { cameFrom
 press('close-settings', () => { show(cameFrom); if (cameFrom === 'play') setPaused(true); });
 
 // 공지: 내용을 새로 쓸 때 이름을 바꾸면 다시 한 번 떠요
-const NOTICE = '2026-12-28-깬 관부터';
+const NOTICE = '2026-12-29-반작용 졸병';
 $('notice').hidden = load('notice', '') === NOTICE;
 $('close-notice').onclick = () => { save('notice', NOTICE); $('notice').hidden = true; };
 
